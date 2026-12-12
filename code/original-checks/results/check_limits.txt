@@ -1,0 +1,6 @@
+Event chain vs direct noisy channel: 40 cases. Max absolute error 7.22e-16
+Exact window checks: 745 transition tables, 4470 minimum subset means
+Exact promotion and drift checks: 1188
+Anytime constants, sign intervals and 10404 noisy probe identities passed
+Majority cases: 4105 ordered sign tests: 16807
+Exact advice roll tail checks: 8

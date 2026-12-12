@@ -1,0 +1,26 @@
+[first] noisy (every-tick dephasing) A = 4  B = (4*K**2*nu - nu + 5)**2/(nu - 1)**2
+[first] ideal A, B = 4 25
+[first] continuation-only noise A = -4/(nu - 1)  B = (4*K**2*nu - nu + 5)**2/(nu - 1)**2
+[second] noisy (every-tick dephasing) A = 3  B = (16*K**2*nu - nu + 13)**2/(16*(nu - 1)**2)
+[second] ideal A, B = 3 169/16
+[second] continuation-only noise A = -3/(nu - 1)  B = (16*K**2*nu - nu + 13)**2/(16*(nu - 1)**2)
+generic drift identity E[dV|x] = 2B-1-(4A-6)x^2 : verified symbolically
+exact rational stationary laws and response formula: 84 (tuning,K,p) cases, all within proved bound
+full Bloch solve (true every-tick dephasing, no preparation flag) vs nearest-neighbour chain: max |risk diff| = 7.65e-11 over 90 cases
+D, K, classical_lower, best ideal bound, nu*_first, nu*_second, nu*_second*D^2
+64, 31, 0.001985493, 0.003490288, 0.000e+00, 0.000e+00, 0.000
+128, 63, 0.001067662, 0.000845091, 0.000e+00, 2.424e-05, 0.397
+256, 127, 0.000563796, 0.000207959, 2.759e-05, 3.132e-05, 2.052
+512, 255, 0.000293494, 0.000051583, 1.843e-05, 1.672e-05, 4.384
+1024, 511, 0.000151124, 0.000012845, 8.678e-06, 7.327e-06, 7.683
+2048, 1023, 0.000077185, 0.000003205, 3.609e-06, 2.946e-06, 12.357
+4096, 2047, 0.000039186, 0.000000800, 1.412e-06, 1.131e-06, 18.974
+8192, 4095, 0.000019808, 0.000000200, 5.331e-07, 4.223e-07, 28.339
+empirical crossover (grid max of second tuning on 257 biases vs classical lower bound):
+  D=128: nu_emp ~ 2.444e-05  (nu_emp*D^2 = 0.40)
+  D=256: nu_emp ~ 3.135e-05  (nu_emp*D^2 = 2.05)
+  D=512: nu_emp ~ 1.673e-05  (nu_emp*D^2 = 4.38)
+  D=1024: nu_emp ~ 7.328e-06  (nu_emp*D^2 = 7.68)
+D=128: classical lower 0.001067662; first 0.001234568; second 0.000845091; reduction(second) 20.85%
+D=256: classical lower 0.000563796; first 0.000303801; second 0.000207959; reduction(second) 63.11%
+1/(9D+3) at D=256: 0.000433463

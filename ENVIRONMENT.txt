@@ -1,0 +1,16 @@
+Environment
+Checks: Python 3.12 with numpy 2.3.5, scipy 1.17.0, sympy 1.14.0, mpmath 1.3.0 and matplotlib 3.10.7 (README.md gives the uv
+commands, one per script). Single-threaded. Assertions must be enabled (never pass -O).
+Paper: Tectonic 0.17.0; tectonic manuscript.tex; no BibTeX.
+Release replay (12 December 2026): uv 0.10.4 resolving CPython 3.12.11, macOS on Apple silicon, one thread; every regenerated
+output byte-identical to the shipped file (REPLAY_RECEIPT.md).
+CI: GitHub runner ubuntu-24.04, CPython 3.12.11, the pinned packages installed with pip. The four scripts run from the
+repository root and must exit 0; each overwrites its own outputs. The regenerated text outputs (code/est_exact.txt,
+code/noise_threshold.csv, code/retuned_threshold.txt, code/retuned_threshold.csv, code/figures.txt) are then compared with the
+committed files:
+  each must match exactly, or else have the same lines and text with every printed number within one unit of its last
+  printed digit (floating-point results may differ in the last digit on another platform); residual diagnostics printed as
+  "max |risk diff| = ..." or "max diff ..." need only stay below 1e-10, which the scripts themselves assert.
+The printed output of code/retuned_check.py must equal the expected symbolic lines exactly. The regenerated figure PDFs are
+reported as identical or not but are not a pass condition (their numbers are in code/figures.txt). No timing lines are compared.
+Not a locked container.

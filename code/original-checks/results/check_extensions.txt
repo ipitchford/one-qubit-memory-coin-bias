@@ -1,0 +1,11 @@
+Max Frobenius errors, 16 cases (inverse, stationarity, Gibbs): [6.63391248e-13 6.07118307e-16 8.93530417e-16]
+Advice sign determinant: symbolic identity and 18 exact cases passed
+Noisy memory tree identity and derivative checks: 27
+Classical scaled risk 128 worst grid 0.19784797256845277 target 0.16666666666666666
+Classical scaled risk 128 integrated 0.15911406468975592 target 0.15421256876702122
+Classical scaled risk 512 worst grid 0.18754440064020497 target 0.16666666666666666
+Classical scaled risk 512 integrated 0.15738007625666164 target 0.15421256876702122
+Classical scaled risk 2048 worst grid 0.17999365567967518 target 0.16666666666666666
+Classical scaled risk 2048 integrated 0.15611163186792631 target 0.15421256876702122
+Classical scaled risk 8192 worst grid 0.17485839973689293 target 0.16666666666666666
+Classical scaled risk 8192 integrated 0.15527508065167953 target 0.15421256876702122

@@ -1,0 +1,225 @@
+{
+ "schemaVersion": "1.0",
+ "provenance": "Compiled 12 December 2026 for 0.1.0-candidate from the dated literature record kept with the supplied bundle, the internal domain review of 12 December 2026 and Section 12 of the paper. The Evidence Press catalogue (https://evidencepress.org/feed.json) was checked on 12 December 2026; the slug was free. It records scrutiny performed, not historical priority.",
+ "contributionMap": [
+  {
+   "claim": "Theorem 1: clock-free, time-homogeneous estimation of a Bernoulli bias with memory dimension D has optimal worst-case long-run error of order 1/D for classical memory and of order 1/D^2 when one binary component is a qubit; every quantum memory of dimension D has error at least 1/(12D^2); explicit one-qubit counters achieve 49/(10K^2) and 161/(48K^2) with D = 2(K+1)",
+   "unit": "statement",
+   "paperLocation": "Theorem 1, Sections 1-3 and 11",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "publicly indexed articles, arXiv, author manuscripts and publisher records; literature record of the supplied bundle, \"Prior work and limits of the comparison\" (private input, not shipped)",
+     "query": "\"finite memory\" quantum bias estimation coin Leighton Bernoulli memory qubits minimax time invariant quantum advantage; \"estimating a probability using finite memory\" quantum state space qubit homogeneous machine; finite memory quantum automata coin problem stationary distribution coin estimation Aaronson Drucker; \"4x/(x^2+25)\" birth death quantum bias drift coin finite memory"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv, Crossref, DataCite, the web, the Berg-Ordentlich-Shayevitz survey and its references, and the reference lists of the closest papers (internal domain review of the draft)",
+     "query": "O(1/D^2) long-run estimation of a coin bias with a D-dimensional memory of one qubit plus classical labels and no clock; Gaussian finite-memory estimation (Hellman 1974); quantum finite automata and one-qubit memory savings; quantum stochastic models; every DOI of the bibliography checked for title, first author and year"
+    }
+   ],
+   "closestPriorWork": "Leighton and Rivest 1986 (classical order 1/D); Samaniego 1973; Berg, Ordentlich and Shayevitz 2021 and 2024; Aaronson and Drucker 2011 and Kindler and O'Donnell 2017 (coin problems for quantum automata); Hellman 1974 (Gaussian samples)",
+   "verdict": "new-in-bounded-search",
+   "verdictNote": "the comparison counts memory by Hilbert-space dimension; Remark 1 states that a classical device storing one exact complex number could imitate the counter; no priority claim"
+  },
+  {
+   "claim": "A one-qubit phase register that accumulates a signed comparison between tosses and the current counter value over about K^2 tosses, read out by one measured sign, analysed through a fourth-moment drift identity",
+   "unit": "method",
+   "paperLocation": "Section 2 and Remark 1",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "publicly indexed articles, arXiv, author manuscripts and publisher records; literature record of the supplied bundle, \"Prior work and limits of the comparison\" (private input, not shipped)",
+     "query": "\"finite memory\" quantum bias estimation coin Leighton Bernoulli memory qubits minimax time invariant quantum advantage; \"estimating a probability using finite memory\" quantum state space qubit homogeneous machine; finite memory quantum automata coin problem stationary distribution coin estimation Aaronson Drucker; \"4x/(x^2+25)\" birth death quantum bias drift coin finite memory"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv, Crossref, DataCite, the web, the Berg-Ordentlich-Shayevitz survey and its references, and the reference lists of the closest papers (internal domain review of the draft)",
+     "query": "O(1/D^2) long-run estimation of a coin bias with a D-dimensional memory of one qubit plus classical labels and no clock; Gaussian finite-memory estimation (Hellman 1974); quantum finite automata and one-qubit memory savings; quantum stochastic models; every DOI of the bibliography checked for title, first author and year"
+    }
+   ],
+   "closestPriorWork": "quantum finite automata using a single qubit phase (Kondacs and Watrous 1997; Ambainis and Freivalds 1998); one-qubit savings (Galvao and Hardy 2003; Le Gall 2009); quantum models of stochastic processes (Gu, Wiesner, Rieper and Vedral 2012); adaptive phase estimation",
+   "verdict": "partially-known-cited",
+   "verdictNote": "related in spirit to these works, which are cited in Section 12; no priority claim"
+  },
+  {
+   "claim": "Theorem 2: one fixed device attains error of order 1/D^2 + 1/t after every number t of tosses",
+   "unit": "statement",
+   "paperLocation": "Theorem 2, Section 4",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "publicly indexed articles, arXiv and publisher records; literature record of the supplied bundle, \"Prior work and limits of the comparison\" (private input, not shipped)",
+     "query": "\"finite-memory bias estimation\" optimal asymptotic constant minimax finite-state \"1/6\"; \"pi^2/64\" finite-state Bernoulli probability estimation memory Markov chain prior; finite memory bias estimation time invariant; streaming mean estimation public clock; finite memory time-invariant bias estimation finite horizon 2026"
+    }
+   ],
+   "closestPriorWork": "Wu, Wang and Deng 2026, Appendix A (a classical machine with a public clock and known horizon reaches the terminal rate)",
+   "verdict": "new-in-bounded-search",
+   "verdictNote": "clock-free and without a specified horizon; astronomically large constants; no priority claim"
+  },
+  {
+   "claim": "Proposition 3: sharp classical constants 1/(6D) in the worst case and pi^2/(64D) under a uniform prior",
+   "unit": "statement",
+   "paperLocation": "Proposition 3, Section 6",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "publicly indexed articles, arXiv and publisher records; literature record of the supplied bundle, \"Prior work and limits of the comparison\" (private input, not shipped)",
+     "query": "\"finite-memory bias estimation\" optimal asymptotic constant minimax finite-state \"1/6\"; \"pi^2/64\" finite-state Bernoulli probability estimation memory Markov chain prior; finite memory bias estimation time invariant; streaming mean estimation public clock; finite memory time-invariant bias estimation finite horizon 2026"
+    }
+   ],
+   "closestPriorWork": "Leighton and Rivest 1986, Section VI, questions 2 and 3",
+   "verdict": "new-in-bounded-search",
+   "verdictNote": "answers their uniform-prior question asymptotically and gives the asymptotic constant for their question 2; the exact finite optimum remains open; no priority claim"
+  },
+  {
+   "claim": "Theorem 3: any fixed classical machine averaged over a positive fraction of a time window [T, 2T) has error at least of order 1/D + 1/T",
+   "unit": "statement",
+   "paperLocation": "Theorem 3, Section 7",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "publicly indexed articles, arXiv and publisher records; literature record of the supplied bundle, \"Prior work and limits of the comparison\" (private input, not shipped)",
+     "query": "\"finite-memory bias estimation\" optimal asymptotic constant minimax finite-state \"1/6\"; \"pi^2/64\" finite-state Bernoulli probability estimation memory Markov chain prior; finite memory bias estimation time invariant; streaming mean estimation public clock; finite memory time-invariant bias estimation finite horizon 2026"
+    }
+   ],
+   "closestPriorWork": "Berg, Ordentlich and Shayevitz 2025, Lemma 10 (mixing of the evenly spaced chain); Wagner 1972; Samaniego 1973",
+   "verdict": "new-in-bounded-search",
+   "verdictNote": "no priority claim"
+  },
+  {
+   "claim": "Dephasing: Proposition 4 (lower bound of order nu/D for every estimator), Theorem 4 (order 1/D^2 + sqrt(nu)/D with re-preparation on transfers), Theorem 5 (with time windows), Propositions 1 and 2 (explicit certified thresholds about 0.456 D^(-3/2) and nu <= 9e-5)",
+   "unit": "statement",
+   "paperLocation": "Sections 5 and 8-10",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "publicly indexed articles and arXiv; literature record of the supplied bundle, \"Prior work and limits of the comparison\" (private input, not shipped)",
+     "query": "dephasing \"quantum memory\" limited finite statistical inference Bernoulli estimator noise; quantum memory dephasing classical Bernoulli bias estimation"
+    }
+   ],
+   "closestPriorWork": "none found for finite-memory Bernoulli estimation under dephasing",
+   "verdict": "new-in-bounded-search",
+   "verdictNote": "the matching order is proved only in the transfer model; thresholds are values of a sufficient certificate; no priority claim"
+  }
+ ],
+ "sourcesReadInFull": [
+  {
+   "citation": "Wu, Wang and Deng, The cost of working memory in streaming mean estimation, arXiv:2610.39540 (2026)",
+   "usedFor": "the clock comparison: a classical machine with a public time index",
+   "readWhat": "Appendix A, pp. 16-17 (re-checked against arxiv.org, version 1)",
+   "evidenceLocator": "https://doi.org/10.48550/arXiv.2610.39540",
+   "date": "2026-12-12"
+  },
+  {
+   "citation": "Berg, Ordentlich and Shayevitz, Memory complexity of estimating entropy and mutual information, IEEE Trans. Inf. Theory 71 (2025)",
+   "usedFor": "mixing of the evenly spaced chain",
+   "readWhat": "arXiv:2406.06312v3, Lemma 10",
+   "evidenceLocator": "https://doi.org/10.1109/TIT.2025.3547871",
+   "date": "2026-12-12"
+  },
+  {
+   "citation": "Aaronson and Drucker, Advice coins for classical and quantum computation, ICALP 2011",
+   "usedFor": "two-bias sensitivity of a qubit; comparison of objectives",
+   "readWhat": "arXiv:1101.5355, Section 2.4, Lemma 12 and Section 6",
+   "evidenceLocator": "https://doi.org/10.1007/978-3-642-22006-7_6",
+   "date": "2026-12-12"
+  },
+  {
+   "citation": "Leighton and Rivest, Estimating a probability using finite memory, IEEE Trans. Inf. Theory 32 (1986)",
+   "usedFor": "the classical randomised order 1/D and the open questions of Section VI",
+   "readWhat": "author copy, Sections I-VI",
+   "evidenceLocator": "https://doi.org/10.1109/TIT.1986.1057250",
+   "date": "2026-12-12"
+  },
+  {
+   "citation": "Chen et al., Quantum-enhanced inference of conditional future probabilities with reduced memory cost, Quantum Sci. Technol. 11 (2026)",
+   "usedFor": "distinguishing prediction of conditional futures from Bernoulli parameter estimation",
+   "readWhat": "abstract and model (arXiv 2610.10756)",
+   "evidenceLocator": "https://doi.org/10.1088/2058-9565/aeae6d",
+   "date": "2026-12-12"
+  }
+ ],
+ "limitationTriage": [
+  {
+   "limitation": "Memory is counted by Hilbert-space dimension; the qubit acts as one continuous quantity that a classical device storing one exact complex number could imitate",
+   "closingQuestion": "Is the comparison with analogue classical memory?",
+   "triedOrSearched": "Remark 1 states the imitation; the paper compares with finite classical memory only",
+   "estimatedCost": "not applicable (a scope statement)",
+   "decision": "CLOSED",
+   "cheap": true
+  },
+  {
+   "limitation": "The separation is for clock-free, time-homogeneous machines and Bernoulli samples",
+   "closingQuestion": "Does a clock or Gaussian data remove the separation?",
+   "triedOrSearched": "Wu, Wang and Deng 2026 (clock) and Hellman 1974 (Gaussian) read; Section 12 states both",
+   "estimatedCost": "done",
+   "decision": "CLOSED",
+   "cheap": true
+  },
+  {
+   "limitation": "Theorems 2 and 5 use astronomically large constants",
+   "closingQuestion": "Can a practical anytime design reach the same order?",
+   "triedOrSearched": "the constants are stated; no program evaluates the multiscale devices",
+   "estimatedCost": "research problem",
+   "decision": "OPEN",
+   "cheap": false,
+   "reasonOpen": "stated in the Limitations section"
+  },
+  {
+   "limitation": "The matching order sqrt(nu)/D is proved only in the transfer model; for unrestricted coherent transport the bounds nu/D and sqrt(nu)/D remain apart",
+   "closingQuestion": "What is the optimal order under dephasing without the transfer hypothesis?",
+   "triedOrSearched": "Sections 8-10 and 12",
+   "estimatedCost": "research problem",
+   "decision": "OPEN",
+   "cheap": false,
+   "reasonOpen": "stated in Section 12 and the Limitations section"
+  },
+  {
+   "limitation": "The noise model is independent, unobserved complete dephasing; drift, amplitude damping and preparation or readout errors only through the precision bounds of Section 11",
+   "closingQuestion": "Do the thresholds survive other noise models?",
+   "triedOrSearched": "Section 11 treats imprecise control parameters",
+   "estimatedCost": "several days",
+   "decision": "OPEN",
+   "cheap": false,
+   "reasonOpen": "stated in the Limitations section"
+  },
+  {
+   "limitation": "Noise thresholds are values of a sufficient certificate found by floating-point bisection; grid values do not certify continuum maxima",
+   "closingQuestion": "Are the stated rigorous conditions independent of the bisection?",
+   "triedOrSearched": "the rigorous statements use closed-form conditions (Proposition 2: nu <= 9e-5); an exact rational spot check at D = 256 is in Section 5",
+   "estimatedCost": "done",
+   "decision": "CLOSED",
+   "cheap": true
+  },
+  {
+   "limitation": "The exact finite-D minimax error and the optimal classical error at one isolated readout time remain open",
+   "closingQuestion": "Can either be determined?",
+   "triedOrSearched": "Theorem 3 covers positive fractions of a time window only",
+   "estimatedCost": "research problem",
+   "decision": "OPEN",
+   "cheap": false,
+   "reasonOpen": "stated in Section 12 and the Limitations section"
+  },
+  {
+   "limitation": "No external peer review and no formalisation in a proof assistant",
+   "closingQuestion": "Can the proofs be refereed or formalised?",
+   "triedOrSearched": "AI-assisted internal review and two rounds of adversarial audit by a second AI system; independent exact computation",
+   "estimatedCost": "weeks",
+   "decision": "OPEN",
+   "cheap": false,
+   "reasonOpen": "beyond the scope of this release; stated on every public surface"
+  }
+ ],
+ "extensionScout": {
+  "by": "review lead, with the internal AI-assisted review",
+  "date": "2026-12-12",
+  "proposals": [
+   "quantify how much dephasing the qubit counter tolerates while keeping a provable advantage",
+   "state the exact imitation of the qubit by an exact complex number to fix the scope of the comparison"
+  ],
+  "actions": [
+   "both were taken: Propositions 1 and 2 (Section 5) give certified thresholds, checked by code/est_exact.py, code/retuned_check.py and code/retuned_threshold.py; Remark 1 states the imitation"
+  ]
+ }
+}

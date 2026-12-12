@@ -1,0 +1,151 @@
+{
+ "title": "One qubit of memory for estimating a coin's bias: a quadratic gain, its noise threshold, and sharp classical constants",
+ "upload_type": "publication",
+ "publication_type": "preprint",
+ "description": "<p><strong>Unrefereed research candidate.</strong> One qubit of memory for estimating a coin&#x27;s bias: a quadratic gain, its noise threshold, and sharp classical constants.</p><p><strong>Context.</strong> A device watches independent tosses of a coin with unknown bias p and must keep a running estimate of p in a memory of fixed size D. It applies the same rule at every step and has no clock. This is the classical finite-memory estimation problem; Leighton and Rivest (1986) showed that the best worst-case long-run mean squared error with D classical states is of order 1/D. The paper asks what changes if one binary component of the memory is a qubit, so that the total Hilbert-space dimension is still D.</p><p><strong>Results.</strong> (1) Theorem 1: with D classical states the optimal worst-case long-run error lies between max{1/(9D+3), 1/(sqrt(6(D-1))+3)^2} and 1/(4(D-1)); every quantum memory of dimension D has error at least 1/(12D^2); and an explicit one-qubit counter with D = 2(K+1) achieves 49/(10K^2), or 161/(48K^2) in a second setting. So the order falls from 1/D to 1/D^2. At D = 256 the guaranteed worst-case error is at least 63.1% lower than that of every classical machine with 256 states. (2) Theorem 2: one fixed device attains the optimal order 1/D^2 + 1/t after every number t of tosses (an existence result with astronomically large constants). (3) Proposition 3: the sharp classical constants are 1/(6D) in the worst case and pi^2/(64D) under a uniform prior. Theorem 3: any fixed classical machine, averaged over a positive fraction of a time window [T, 2T), has error at least of order 1/D + 1/T. (4) Dephasing with probability nu per toss: every estimator has error at least of order nu/D (Proposition 4); with re-preparation of the qubit on transfers between bounded groups of labels the optimal order is exactly 1/D^2 + sqrt(nu)/D (Theorem 4), and 1/D^2 + sqrt(nu)/D + 1/T on time windows (Theorem 5). (5) New explicit noise thresholds: a counter tuned for noiseless operation keeps a certified advantage over every classical machine of the same dimension only for nu below about 0.456 D^(-3/2) (Proposition 1); a counter whose probe length is retuned to the noise keeps a certified advantage for all sufficiently large D whenever nu &lt;= 9e-5 (Proposition 2; the exact threshold of this certificate is about 9.37e-5).</p><p><strong>Related work.</strong> The classical order 1/D is due to Leighton and Rivest (1986), building on Cover, Hellman, Samaniego and Wagner; Berg, Ordentlich and Shayevitz survey the area and show deterministic updates attain the order. Wu, Wang and Deng (2026) show that a classical machine with a public clock reaches order 1/D^2 at a prescribed time. Quantum finite automata (Kondacs and Watrous; Ambainis and Freivalds), one-qubit advantages (Galvao and Hardy; Le Gall), quantum models of processes (Gu, Wiesner, Rieper and Vedral) and coin-bias results for quantum automata (Aaronson and Drucker; Kindler and O&#x27;Donnell) are related in spirit. No priority is claimed.</p><p><strong>Scope and assurance.</strong> Memory is counted by Hilbert-space dimension. The qubit is used as one continuously valued quantity, its complex coherence, so a classical device storing one exact complex number could imitate the counter step for step (Remark 1); the comparison is with finite classical memory, not with analogue memory. The separation is for clock-free, time-homogeneous machines and Bernoulli samples. The multiscale constructions of Theorems 2 and 5 have astronomically large constants and are not evaluated numerically. The noise model is independent, unobserved complete dephasing; the matching order sqrt(nu)/D is proved only in the transfer model of Section 9. Noise thresholds are values of a sufficient certificate found by floating-point bisection; exceeding them removes the guarantee but does not prove the advantage is lost. No physical implementation or cost of coherence is claimed. AI-assisted; internally checked; not peer reviewed; not formalised in a proof assistant. The proofs were read in an internal AI-assisted review and audited adversarially by a second AI system in two rounds; neither is peer review. Independent scripts check the response formulas symbolically, the stationary laws exactly in 84 rational cases, the full Bloch-vector stationary equations against the counter chain in 90 and 108 cases, and compute the thresholds; they test specific identities and examples and are not part of any proof. At release the frozen package was replayed once from a fresh extraction and every regenerated output was byte-identical to the recorded one; a deliberately altered recorded output and an altered constant were rejected.</p><p><strong>Author and licences.</strong> Author: Anonymous. Text, figures and data: CC0-1.0. Code: MIT. Cited works are referenced, not redistributed.</p>",
+ "creators": [
+  {
+   "name": "Anonymous"
+  }
+ ],
+ "access_right": "open",
+ "license": "cc-zero",
+ "version": "0.1.0-candidate",
+ "publication_date": "2026-12-12",
+ "keywords": [
+  "finite-memory estimation",
+  "Bernoulli bias",
+  "quantum memory",
+  "qubit",
+  "Markov chain",
+  "Leighton-Rivest",
+  "dephasing",
+  "noise threshold",
+  "sharp constants",
+  "Hilbert-space dimension"
+ ],
+ "notes": "Text, figures and data CC0-1.0; code MIT (see LICENSE-TEXT.md and LICENSE).",
+ "related_identifiers": [
+  {
+   "identifier": "https://github.com/ipitchford/one-qubit-memory-coin-bias/tree/v0.1.0-candidate",
+   "relation": "isSupplementTo",
+   "scheme": "url"
+  },
+  {
+   "identifier": "https://evidencepress.org/releases/one-qubit-memory-coin-bias/",
+   "relation": "isDocumentedBy",
+   "scheme": "url"
+  },
+  {
+   "identifier": "10.1109/JSAIT.2024.3481296",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1109/TIT.2025.3547871",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1214/aoms/1177697590",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1016/S0019-9958(76)90456-3",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1109/TIT.1974.1055229",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1214/aoms/1177696958",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1214/aoms/1177693334",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1016/0167-7152(89)90016-3",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1007/s11222-011-9293-5",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1109/TIT.1986.1057250",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1109/TIT.1973.1055081",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1109/TIT.1972.1054853",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.48550/arXiv.2610.39540",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1007/978-3-642-22006-7_6",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1098/rspa.2008.0350",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1109/SFCS.1998.743469",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1088/2058-9565/aeae6d",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1103/PhysRevLett.90.087902",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1038/ncomms1761",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.4230/LIPIcs.ICALP.2017.15",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1109/SFCS.1997.646094",
+   "relation": "references",
+   "scheme": "doi"
+  },
+  {
+   "identifier": "10.1007/s00224-007-9097-3",
+   "relation": "references",
+   "scheme": "doi"
+  }
+ ],
+ "doi": "10.5281/zenodo.25136304"
+}

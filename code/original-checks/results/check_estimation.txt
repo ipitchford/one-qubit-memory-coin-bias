@@ -1,0 +1,10 @@
+Exact phase, drift, potential and invariant law: 54 cases passed
+8 sampled maximum 0.2398584039, upper 0.5444444444, classical lower 0.0111253956
+16 sampled maximum 0.07724879356, upper 0.1, classical lower 0.006413504362
+32 sampled maximum 0.02051764268, upper 0.02177777778, classical lower 0.003612337126
+64 sampled maximum 0.005082521843, upper 0.005098855359, classical lower 0.00198549267
+128 sampled maximum 0.001234423411, upper 0.001234567901, classical lower 0.001067661916
+256 sampled maximum 0.0003037994513, upper 0.0003038006076, classical lower 0.0005637959703
+512 sampled maximum 7.53556234e-05, upper 7.535563245e-05, classical lower 0.0002934936419
+1024 sampled maximum 1.876524669e-05, upper 1.876524676e-05, classical lower 0.0001511242358
+2048 sampled maximum 4.682144498e-06, upper 4.682144499e-06, classical lower 7.718464315e-05

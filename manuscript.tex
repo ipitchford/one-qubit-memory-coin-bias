@@ -1,0 +1,1158 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm,top=25mm,bottom=26mm,headheight=15pt,headsep=8mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo,amsmath,amssymb,amsthm,booktabs,xcolor,graphicx,fancyhdr,microtype,titlesec,tabularx,array}
+\usepackage[scaled=.91]{helvet}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{1C2532}
+\definecolor{pine}{HTML}{09625A}
+\definecolor{rust}{HTML}{9B4028}
+\hypersetup{colorlinks=true,linkcolor=pine,citecolor=pine,urlcolor=pine,
+ pdftitle={One qubit of memory for estimating a coin's bias},
+ pdfauthor={Anonymous},
+ pdfsubject={Finite-memory estimation, quantum memory, dephasing}}
+\urlstyle{same}
+\graphicspath{{code/}}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{2.5pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 3pt}
+\titleformat{\section}{\color{pine}\sffamily\large\bfseries}{\thesection}{.65em}{}
+\titleformat{\subsection}{\color{ink}\sffamily\normalsize\bfseries}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{12pt plus 2pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\titlespacing*{\paragraph}{0pt}{6pt}{.6em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{pine}\textbf{ONE QUBIT AND A FINITE COUNTER}}
+\fancyhead[R]{\sffamily\footnotesize\color{ink}12 December 2026}
+\fancyfoot[L]{\sffamily\footnotesize\color{ink}Research paper\quad /\quad Statistical inference with limited memory}
+\fancyfoot[R]{\sffamily\small\color{pine}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcommand{\mainheading}[1]{\noindent{\color{ink}\sffamily\bfseries\fontsize{21pt}{25pt}\selectfont #1\par}\vspace{6pt}}
+\newcommand{\labeltext}[1]{\textbf{\color{rust}#1}}
+\newcommand{\tr}{\operatorname{Tr}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\id}{\mathrm{id}}
+\newtheoremstyle{house}{6pt}{6pt}{\itshape}{}{\bfseries\color{rust}}{.}{.5em}{}
+\theoremstyle{house}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheoremstyle{houseremark}{5pt}{5pt}{}{}{\bfseries\color{rust}}{.}{.5em}{}
+\theoremstyle{houseremark}
+\newtheorem{remark}{Remark}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\begin{document}
+\color{ink}
+\linespread{1.045}\selectfont
+\mainheading{One qubit of memory for estimating a coin's bias:\\ a quadratic gain, its noise threshold,\\ and sharp classical constants}
+
+\noindent{\small\textbf{Author:} Anonymous.\quad\textbf{Date:} 12 December 2026.\quad\textbf{Version:} 0.1.0-candidate.\newline\textbf{DOI:} \href{https://doi.org/10.5281/zenodo.25136304}{\mbox{10.5281/zenodo.25136304}}.\quad
+\textbf{Status:} AI-assisted research; internally checked by independent exact computation and adversarial review; not peer reviewed; not formalised in a proof assistant. No priority is claimed.\quad
+\textbf{Licences:} text CC0-1.0; code MIT.}
+
+\medskip
+\noindent\labeltext{Abstract.}
+A device watches independent tosses of a coin with unknown bias $p$ and must keep a running estimate of $p$ in a memory of fixed size. It applies the same rule at every step and has no clock. With $D$ classical memory states the best worst-case long-run mean squared error is of order $1/D$, a classical result of Leighton and Rivest; we show that its leading constant is $1/(6D)$, and $\pi^2/(64D)$ under a uniform prior. If one of the memory's binary components is a coherent qubit, so that the total Hilbert-space dimension is still $D$, the error falls to order $1/D^2$, and no quantum memory of dimension $D$ can do better than $1/(12D^2)$. At $D=256$ an explicit qubit-plus-counter design is guaranteed to have at least $63\%$ less worst-case error than every classical machine with $256$ states. One fixed device also achieves order $1/D^2+1/t$ after every number $t$ of tosses, while for any fixed classical machine the error averaged over a positive fraction of a time window is at least of order $1/D+1/T$. The qubit acts as a phase register that averages about $D^2$ tosses between measurements, so the gain depends on coherence: under unobserved dephasing with probability $\nu$ per toss the optimal order is $1/D^2+\sqrt\nu/D$ in an architecture that measures and re-prepares the qubit on each transfer between groups of labels of bounded size. As a new, explicit criterion we show that the qubit design keeps a provable advantage over every classical machine of the same dimension for all sufficiently large $D$ whenever $\nu\le9\times10^{-5}$ (the exact threshold of this certificate is about $9.37\times10^{-5}$), while a counter tuned for noiseless operation loses its guarantee once $\nu$ exceeds about $0.46\,D^{-3/2}$. All comparisons count memory by Hilbert-space dimension; physical costs of coherence are outside the model.
+
+\section*{Overview}
+\addcontentsline{toc}{section}{Overview}
+
+\paragraph{The problem.}
+Imagine a sensor that sees a long stream of yes/no events, for instance whether each incoming packet is corrupted, and must report the current rate. If it could store the whole history the answer would be easy: count. Here it cannot. It has a memory with a fixed number $D$ of possible states, it applies the same update rule after every event, and it does not know how many events it has seen. This is the classical \emph{finite-memory estimation} problem, studied since the late 1960s by Cover, Hellman, Samaniego, and Leighton and Rivest. A simple counter that stores how many ones are among $D-1$ remembered events, and replaces a randomly chosen one with each new event, has mean squared error $p(1-p)/(D-1)$, and no rule with $D$ states can do better than order $1/D$ in the worst case.
+
+\paragraph{The question.}
+What if one binary component of the memory is a qubit, a two-level quantum system that can hold a superposition? Counting by Hilbert-space dimension, a memory with $m$ classical labels and one qubit has dimension $D=2m$, exactly as if the qubit were one more classical bit. We ask whether this changes the attainable accuracy.
+
+\paragraph{The answer in one sentence.}
+Yes: the attainable worst-case long-run error drops from order $1/D$ to order $1/D^2$, which is the best possible for any quantum memory of dimension $D$; but the gain is fragile, and we quantify how much dephasing it tolerates.
+
+\paragraph{How the qubit helps.}
+Between measurements, the qubit's phase turns a little to the left after each $1$ and a little to the right after each $0$, by an amount that depends on the counter's current estimate $j/K$. After about $K^2$ tosses the qubit is measured once; the outcome is a single random sign whose average is a smooth function with the sign of $Kp-j$, and the counter moves one step in that direction. The phase thus accumulates a signed comparison between the tosses and the current estimate, over many tosses, without spending any classical states to do so. In this construction the qubit is used only as one continuously valued quantity, its complex coherence: a classical device allowed to store one exact complex number could imitate it step for step (Remark~\ref{rem:angle}). The advantage is therefore a statement about how memory is counted, by Hilbert-space dimension, and about what one qubit's continuous state space can do inside that count. The lower bound $1/(12D^2)$ shows that no quantum memory of dimension $D$, however it is used, can go further.
+
+\paragraph{What is new here.}
+The paper gives (i) matching orders $1/D$ versus $1/D^2$ for clock-free, time-homogeneous machines (Theorem~\ref{thm:stationary}); (ii) one device that attains the quantum order at every sample size (Theorem~\ref{thm:anytime}); (iii) the sharp classical constants $1/6$ and $\pi^2/64$ (Proposition~\ref{prop:constants}); (iv) a classical lower bound on time windows (Theorem~\ref{thm:window}); (v) dephasing results: a general lower bound (Proposition~\ref{prop:noiselower}), a matching order in an architecture with re-preparation on transfers (Theorem~\ref{thm:transfer}), and its finite-time version (Theorem~\ref{thm:joint}); and (vi) explicit noise thresholds for a provable advantage (Propositions~\ref{prop:fixedthreshold} and~\ref{prop:retunedthreshold}), added in this version. We are not aware of an earlier statement of these results; Section~12 describes the closest prior work and what each comparison does and does not cover.
+
+\paragraph{What is not claimed.}
+No physical implementation, energy or speed comparison is claimed: retaining coherence has real costs that the dimension count ignores. The quantum gain concerns accuracy per unit of memory, not accuracy per sample: after $t$ tosses neither memory beats the ordinary $1/t$ rate, so there is no ``Heisenberg scaling'' in the number of samples. The separation is specific to clock-free machines that apply one rule throughout: a classical machine that knows the time and the horizon can reach error of order $1/D^2$ at one prescribed time (Section~12). The construction for every sample size (Theorem~\ref{thm:anytime}) has astronomically large constants and is an existence result. The optimal classical error at a single, isolated readout time remains open. Nothing here has been formalised in a proof assistant.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}X>{\raggedright\arraybackslash}p{.2\linewidth}@{}}
+\toprule
+Result & Statement in words & Status and where\\\midrule
+Theorem~\ref{thm:stationary} & Long-run worst-case error: order $1/D$ for classical memory, order $1/D^2$ with one qubit, and at least $1/(12D^2)$ for any quantum memory & Proved, \S\S1--3; exact checks \S13\\
+Proposition~\ref{prop:fixedthreshold} & A counter tuned for noiseless use keeps a certified advantage only for dephasing $\nu$ below about $0.46\,D^{-3/2}$ & Proved (new), \S5; numerical thresholds\\
+Proposition~\ref{prop:retunedthreshold} & A retuned counter keeps a certified constant-factor advantage for every large $D$ whenever $\nu\le9\times10^{-5}$ & Proved (new), \S5\\
+Theorem~\ref{thm:anytime} & One fixed qubit device has error $O(1/D^2+1/t)$ after every number $t$ of tosses & Proved, \S4; constants astronomically large\\
+Proposition~\ref{prop:constants} & Classical constants: $D\cdot$error $\to1/6$ (worst case) and $\pi^2/64$ (uniform prior) & Proved, \S6\\
+Theorem~\ref{thm:window} & Any fixed classical machine, averaged over a positive fraction of $[T,2T)$, has error of order at least $1/D+1/T$; a promoted counter attains it at every time & Proved, \S7\\
+Proposition~\ref{prop:noiselower} & With a dephasing qubit, every estimator has error at least of order $\nu/D$ & Proved, \S8\\
+Theorem~\ref{thm:transfer} & With re-preparation on transfers between bounded groups of labels, the optimal order is exactly $1/D^2+\sqrt\nu/D$ & Proved, \S9\\
+Theorem~\ref{thm:joint} & Noise and sample size together: order $1/D^2+\sqrt\nu/D+1/T$ & Proved, \S10\\
+Table in \S11 & At $D=128$ and $256$ the qubit design is certified to beat every classical machine & Closed-form bounds, \S11\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.2\linewidth}X@{}}
+\toprule
+Symbol & Meaning\\\midrule
+$p$, $X_t$ & unknown bias; the $t$-th toss, $X_t\in\{0,1\}$, independent with $\Prb(X_t=1)=p$\\
+$D$ & total memory dimension: number of classical states, or Hilbert-space dimension; $m$ labels and one qubit give $D=2m$\\
+$K$, $j$ & counter range and position; the counter reports $j/K$, $j\in\{0,\dots,K\}$, so $D=2(K+1)$\\
+$x=Kp-j$ & signed distance of the counter from the truth, in counter steps\\
+$g$, $z_X$, $v$ & probability of measuring on a tick; phase multiplier applied on seeing $X$; the qubit coherence $v=2\rho_{10}$\\
+$\mu(x)$ & mean of the measured sign, i.e.\ the counter's drift towards the truth\\
+$R$ & worst-case long-run (Ces\`aro-averaged) mean squared error, defined in \S1\\
+$R_t(p)$, $B_t$ & mean squared error at time $t$; its average over a uniform prior on $p$\\
+$\nu$ & probability per tick of complete, unobserved dephasing of the qubit\\
+$N=2^L$ & finest grid size in the multiscale constructions; dimension $O(N)$\\
+$f(p)$ & $p(1-p)$, the variance of one toss\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{How to read this paper.}
+Sections~1--3 contain the core comparison and are self-contained. Section~4 builds a device that is accurate at every sample size. Section~5 asks how much dephasing the simple counter survives and contains the new threshold results. Section~6 sharpens the classical side, and Section~7 treats classical machines before they reach equilibrium. Sections~8--10 give the general theory of a dephasing qubit. Section~11 gives finite numerical comparisons and the effect of imprecise control, Section~12 relates the work to the literature, and Section~13 lists the computational checks. A plain-English summary and a list of limitations close the paper.
+
+\newpage
+\section{The comparison}\label{sec:comparison}
+This section fixes the model, the error criterion and what is charged as memory, and states the main comparison.
+
+For each input symbol $x=0,1$, fix a quantum channel $\Phi_x$ on a $D$-dimensional memory. A classical machine uses stochastic matrices instead. A fixed measurement of the current memory gives $\widehat p\in[0,1]$. Readout may be terminal. In our constructions the readout is classical and can be repeated at every step without disturbance. Fresh coins and temporary work space carry no information between steps. The initial state and all rules are independent of $p$. The device has no external clock. We charge for retained information. Transition descriptions, transient computation, fresh randomness and control precision are free on both sides. A register with $m$ classical values and one qubit has total dimension $2m$.
+
+The mean state evolves by $\Phi_p=(1-p)\Phi_0+p\Phi_1$. For a prescribed initial state let
+\[
+ R=\sup_{0\le p\le 1}\lim_{T\to\infty}\frac1T\sum_{t=1}^T
+ \E_p[(\widehat p_t-p)^2].
+\]
+This averages the squared errors of individual estimates. Averaging all past outputs would give the observer extra memory. The limit exists by finite-dimensional Ces\`aro convergence. The stationary minimax orders also hold when a machine is required to work at every stationary state.
+
+\begin{theorem}[Stationary orders]\label{thm:stationary}
+For classical memory with $D\ge2$ states the optimal $R$ satisfies
+\[
+ \max\left\{\frac1{9D+3},\ \frac1{(\sqrt{6(D-1)}+3)^2}\right\}\ \le\ \inf R\ \le\ \frac1{4(D-1)}.
+\]
+Every quantum memory of dimension $D$ has $R\ge1/(12D^2)$. For $D=2(K+1)$, $K\ge1$, the one-qubit counter of Section~2 achieves $R\le49/(10K^2)$ and its second setting in Section~11 achieves $R\le161/(48K^2)$. Hence
+\[
+ \boxed{\quad \frac{1}{12D^2}\ \le\ \inf R_{\rm quantum}\ \le\ \frac{161}{48K^2}=O(D^{-2}).\quad}
+\]
+A spare level may be ignored.
+\end{theorem}
+The second classical lower bound is proved in Section~6. At $D=256$ it exceeds $0.000563795$, while the second setting gives at most $0.000207959$: a reduction of at least $63.1\%$ in guaranteed worst-case error. (The first setting gives $0.000303801$, a reduction of at least $46.1\%$.) This compares seven classical bits plus one ideal qubit with eight classical bits. At $D=128$ only the second setting separates: $0.000845092$ against $0.001067661$.
+
+\paragraph{Quantifiers.}
+The lower bounds in Sections~3 and 6 refer to average or worst-case loss. At any one preselected bias a constant estimator can be exact. The explicit upper bounds hold for every bias. Theorem~3 concerns a fixed rule across many times. It leaves open the unrestricted classical optimum for a single specified readout time. The comparison is between machines with the same access: both see classical samples one at a time, both may use fresh randomness and transient work space without charge, neither has a clock, and both are charged for everything retained between samples.
+
+\section{An explicit stationary estimator}\label{sec:counter}
+This section describes the one-qubit counter and proves its upper bound $49/(10K^2)$.
+
+Store $j\in\{0,\dots,K\}$ and report $j/K$. Initialise the qubit to $|+\rangle$. Write $v=2\rho_{10}$, so that $\operatorname{Im}v$ is its Pauli $Y$ expectation and $v=1$ on reset. Independently on each tick, choose between two operations.
+\begin{enumerate}
+\item With probability $g=1/(1+K^2)$, ignore this sample, measure $Y$ and move $j$ one place in the direction of the result $\pm1$, clipping at the endpoints. Reset the qubit to $|+\rangle$.
+\item Otherwise leave $j$ fixed. On seeing $X$, multiply $v$ by
+\[
+ z_X=1-\frac{1}{4K^2}+i\frac{X-j/K}{4K},
+\]
+leaving populations unchanged. Since $|z_X|\le1$, this is a valid channel. Rotate the phase by $\arg z_X$ and dephase with coherence multiplier $|z_X|$.
+\end{enumerate}
+All channel entries are rational in these coordinates. No transition uses the true $p$.
+
+\paragraph{Why it works.}
+Between measurements, the qubit retains a signed phase. The number $M$ of continuation steps has law $g(1-g)^m$, $m\ge0$. Write $x=Kp-j$, $z=\E z_X=1-1/(4K^2)+ix/(4K^2)$. Independence gives the mean direction just before clipping,
+\[
+ \mu(x)=\operatorname{Im}\sum_{m\ge0}g(1-g)^m z^m
+       =\operatorname{Im}\frac{g}{1-(1-g)z}=\frac{4x}{25+x^2}.
+\]
+Thus the successive counter values at measurement times form a nearest-neighbour chain with upward probability $(1+\mu(x))/2$. It is irreducible, with endpoint self-loops. Its unique stationary law is also the time-averaged counter law at ordinary ticks because every visit has the same mean duration $1/g$, independent of the arriving label. More explicitly, entrance masses into the reset state generate all occupation masses by a geometric series of continuation channels. The total mass at each label is its entrance mass divided by $g$. No stationary component can avoid a measurement indefinitely. This argument covers arbitrary initial states after dephasing the classical label.
+
+\paragraph{A fourth moment identity.}
+Take $V(x)=x^4+48x^2$. Before clipping, $x$ changes to $x-1$ or $x+1$, and
+\[
+ \E[\Delta V\mid x]=6x^2+49-(4x^3+100x)\mu(x)=49-10x^2.
+\]
+Clipping suppresses only outward moves and can only lower this drift. In stationarity its expectation is zero. Thus $\E x^2\le 49/10$, proving the upper bound. Detailed balance also gives the explicit stationary mass
+\[
+ \pi_j\ \propto\ \frac{x^2+25}{\prod_{h=-2}^{2}((x+h)^2+21)},\qquad x=Kp-j.
+\]
+Indeed the ratio for $j+1$ versus $j$ is $(1+\mu(x))/(1-\mu(x-1))$.
+
+\begin{remark}[What the qubit is used for]\label{rem:angle}
+Between measurements the populations of the qubit stay equal, so its state is fixed by the single complex number $v$, and a measurement outputs $\pm1$ with probabilities $(1\pm\operatorname{Im}v)/2$. A classical device that stores the label $j$ together with one exact complex number $v$, multiplies it by $z_X$ on each continuation, and draws the sign with these probabilities at a measurement, reproduces the counter's statistics exactly. The comparison of Theorem~\ref{thm:stationary} is therefore between finite classical memory and memory counted by Hilbert-space dimension, in which a qubit contributes a factor of two to $D$ but offers a continuum of states. Theorem~\ref{thm:stationary}'s quantum lower bound shows that this continuum cannot be exploited beyond order $1/D^2$.
+\end{remark}
+
+
+\section{Why the two memory bounds differ}\label{sec:lower}
+This section proves the two lower bounds of Theorem~\ref{thm:stationary}. The quantum bound uses only the size of the state space; the classical bound uses the fact that classical stationary weights are polynomials in $p$ with nonnegative coefficients.
+
+\paragraph{Arbitrary quantum readout.}
+Write $M(dy)$ for the readout measurement and $\rho_p$ for the mean state at a given time or its Ces\`aro limit. Since $\rho_p\le I$, for a uniform prior on $p$,
+\[
+ \Prb\{|\widehat p-p|\le r\}
+ \le\int_0^1\int_{|y-p|\le r}\tr M(dy)\,dp\le 2rD.
+\]
+Integrate $2r(1-2rD)$ from $0$ to $1/(2D)$ to obtain a Bayes risk of at least $1/(12D^2)$. The worst-case risk is at least as large. This bound permits a continuum of possible readouts.
+
+\paragraph{Classical memory.}
+We give an independent constant for the rate of Leighton and Rivest. Add a reset to the prescribed initial distribution with small probability $b>0$ at every step. For $0<p<1$ restrict to reachable states, which are independent of $p$ and form an irreducible chain. By the Markov chain tree theorem (Anantharam \& Tsoucas, 1989), each stationary mass is proportional to a sum over directed spanning trees of products of transition probabilities. Each edge has nonnegative coefficients in $p$ and $1-p$. Homogenise to degree $D-1$ with $p+(1-p)$ and set $s=\log(p/(1-p))$. Cancelling the common factor gives weights
+\[
+ W_i(s)=\sum_{j=0}^{D-1}a_{ij}e^{js},\qquad a_{ij}\ge0 .
+\]
+Consider the more informative observation $(i,J)$ with joint mass proportional to $a_{ij}e^{js}$. Its score in $s$ is $J-m(p)$ for $m(p)=\E_p J$. Differentiation gives $dm/ds=\operatorname{Var}_p J$, so the Fisher information in $p$ is $I(p)=m'(p)/[p(1-p)]$.
+
+Put $f=p(1-p)$ and let $U$ be the joint score in $p$. Under a uniform prior, integration by parts gives
+\[
+ \E[(\widehat p-p)(f'+fU)]=\int_0^1 f\,dp=\tfrac16.
+\]
+For each observation of mass $q(p)$ the relevant derivative is $(f q)^\prime$. Boundary terms vanish. The conditional score has mean zero, and independent readout randomisation adds no score. Thus
+\[
+ \E[(f'+fU)^2]=\tfrac13+\int_0^1 f(p)m'(p)\,dp
+ \le\tfrac13+(D-1)/4 .
+\]
+Cauchy--Schwarz proves $R\ge1/(9D+3)$ for the reset machine. As $b\downarrow0$ the stationary law converges pointwise to the original Ces\`aro law by Abel averaging. Bounded convergence transfers the integrated bound. For the upper bound use Samaniego's rule as described by Leighton and Rivest. Store the count of ones among $D-1$ bits, replacing a uniformly random bit with the new sample. The probability of removing a one is the current fraction, so the count alone suffices. Its stationary law is binomial and the fraction has variance $p(1-p)/(D-1)$.
+
+
+\section{Reaching the optimum with a finite sample}\label{sec:finite-sample}
+The counter of Section~2 is accurate only after a long run. This section builds a device whose error is of the optimal order after every number of samples.
+
+The simple counter measures once every $1+K^2$ ticks on average. At $t=1+K^2$ its expected estimate can have moved by at most $1/K$. Take the endpoint at least $1/2$ from its initial mean estimate. Jensen's inequality bounds the risk there from below by $(1/2-1/K)_+^2$. At $K=127$ this exceeds $0.24218$ after 16,130 samples. The following construction changes the resolution during the run.
+
+\begin{theorem}[Every sample size]\label{thm:anytime}
+For any dimension budget $D$ and sample size $t\ge1$, the optimal worst-case mean squared error at time $t$ is
+$\Theta(D^{-2}+t^{-1})$. The upper bound uses a time-independent update with one qubit and classical labels. One machine for each budget achieves this rate for every $t$ from its prescribed start. Its unique stationary state has risk $O(D^{-2})$.
+\end{theorem}
+First we give a simpler construction designed for a target resolution, then prove the simultaneous guarantee. The constants are very large: the simultaneous construction uses $2^{23}$ probes of each kind per visit, so recording the counts alone needs of order $2^{46}$ labels per grid centre. The theorem therefore establishes the order of magnitude; it does not describe a practical device, and its advantage over the classical $1/(6D)$ appears only at astronomically large dimensions.
+
+\paragraph{Lower bounds.}
+The dimension argument already applies. Even observing every sample cannot beat the uniform-prior Bayes risk $1/[6(t+2)]$. Given $k$ successes the posterior is $\operatorname{Beta}(k+1,t-k+1)$ and $k$ is uniform on $0,\dots,t$. Averaging its conditional variance gives the stated bound. Processing classical samples cannot reveal additional information about $p$.
+
+\paragraph{A local measurement.}
+At level $\ell=1,\ldots,L-1$ write $w=2^{-\ell}$ and $c=jw\in[0,1]$. Start at $c=1/2$, $\ell=1$. While the centre stays fixed, repeat independent probes starting at $|+\rangle$. Each tick ends the probe with probability $g=w^2/(1+w^2)$, measuring $Y$ and ignoring that sample. Otherwise multiply the coherence by $1-w^2/4+iw(X-c)/2$, of modulus at most one. The same geometric sum gives a signed observation of mean
+\[
+ m(z)=\frac{z/2}{(5/4)^2+z^2/4},\qquad z=(p-c)/w .
+\]
+For $1/2\le z\le1$ this is above $1/8$, and for $z\le0$ it is nonpositive. The opposite statements follow by oddness.
+
+\paragraph{Refinement.}
+Take $r_\ell=2048(L-\ell)$ probes and average their signs. If the average exceeds $1/16$, increase $c$ by $w/2$. If it is below $-1/16$, decrease $c$ by $w/2$. Otherwise keep $c$. Clip to $[0,1]$ and advance to the next level. Hold the final centre at level $L$. Each tick reports the current centre. For $L=1$ simply hold $1/2$.
+
+If $|p-c|\le w$, a sample mean within strictly $1/16$ of its expectation ensures $|p-c'|\le w/2$. Hoeffding's inequality bounds the conditional failure probability by $2\exp(-r_\ell/512)\le2\cdot16^{-(L-\ell)}$. After the first failure at $\ell$ all later moves together, including the failed one, have size at most $w$. Squared error at every subsequent time is at most $4w^2$. The sum of all first-failure contributions is at most
+$8\sum_{\ell<L}4^{-\ell}16^{-(L-\ell)}=O(4^{-L})$.
+
+
+\paragraph{Counting memory and time.}
+Both the number of completed probes and the number of positive results belong in the state. They require $O(r_\ell^2)$ pairs of labels for each centre. Summing over levels gives $O(2^L+\sum_{\ell<L}2^\ell(L-\ell)^2)=O(2^L)$ labels, times a single qubit. The constant in this bound is large. The geometric stopping test requires no clock.
+
+Let $T_\ell$ denote the time of leaving level $\ell$ in the machine before adding restarts. Each probe length is geometric on the positive integers with second moment at most $2/g^2$. The triangle inequality in $L^2$ gives
+\[
+ \|T_\ell\|_2\le C\sum_{i=1}^{\ell}(L-i)4^i
+       \le C'(L-\ell)4^\ell.
+\]
+At $t\ge4^L$, the error contribution from unfinished levels before the first failure is at most
+\[
+ \sum_{\ell<L}4^{-\ell}\Prb(T_\ell>t)
+ \le (C')^2\sum_{\ell<L}4^{-\ell}(L-\ell)^2 16^{\ell-L}
+ =O(4^{-L}).
+\]
+A successful terminal centre contributes at most $4^{-L}$. To remove unwanted stationary states add an independent reset to the start, replacing the ordinary step with probability $N^{-4}$. In the last $N^2$ ticks its probability is at most $N^{-2}$. Otherwise, conditional on the age since reset or initialisation, the preceding bound applies. The reset contracts trace distance and gives a unique stationary state with the same risk bound. Choose the largest power of two consistent with the dimension constant and $N\le\sqrt t$, using a constant estimate for small budgets. This proves the rate for a chosen horizon.
+
+\paragraph{Why revisit a grid?}
+At a fixed early level the preceding design spends $\Theta(L)$ probes driving the probability of a wrong turn down as the target precision increases. While it is doing that, its report hardly changes. For example, take $p=0$. Before $r_1$ ticks have passed it cannot have completed the first level, so its risk is $1/4$ even at $t=r_1-1$ when $L\ge2$. This prevents a bound of order $1/t+1/N^2$ uniformly in $L$ for this design. We next replace the high confidence required at each early decision by a test that allows the machine to undo errors.
+
+
+\subsection{One quantum estimator for every sample size}
+
+\noindent\labeltext{A simultaneous bound.}
+A single time-independent machine of dimension $O(N)$, $N=2^L$,
+can satisfy
+\[
+ \sup_p\E_p[(\widehat p_t-p)^2]\le C(t^{-1}+N^{-2})
+ \quad\text{for every integer }t\ge1
+\]
+from its prescribed start, with a unique stationary state of risk
+$O(N^{-2})$. The machine uses one qubit. It needs no horizon at design
+time. The idea is to detect when the centre is far from the bias and
+return to a coarser grid, where the probes finish sooner.
+
+\paragraph{One visit to a grid.}
+Use levels $k=0,\ldots,L$, width $w=2^{-k}$ and centres $c=jw$ in
+$[0,1]$. Start at level zero with $c=0$ and report the current centre.
+First work without restarts, holding the centre on reaching level $L$.
+At each visit to a lower level, run the local probes of Section~4 at
+the current width. Use a fixed number $R$ with a Pauli $X$ measurement
+and $R$ with a Pauli $Y$ measurement, starting each probe at $|+\rangle$.
+The two averages estimate the real and imaginary parts of
+\[
+ \xi(z)=\frac{1}{5/4-iz/2},\qquad z=(p-c)/w ,
+\]
+by the same geometric sum. Write $b$ for the resulting complex estimate.
+Choose $R$ large enough that $|b-\xi|\le1/128$ except with conditional
+probability at most $2^{-48}$ on each visit. Hoeffding's inequality
+with tolerance $1/256$ per average permits $R=2^{23}$. This fixed
+choice has a large constant cost: the counts alone need of order $2^{46}$ labels per centre. The counts and probe indices require
+only a constant number of labels per centre, so summing over the grids
+costs $O(N)$ labels.
+
+\begin{itemize}
+\item If $|b|\ge1/6$, set $\widehat z=-2\operatorname{Im}(1/b)$.
+Move to level $k+1$ at the nearest available centre to $c+w\widehat z$.
+\item Otherwise move to the nearest centre to $c$ at level $k-1$,
+staying put if $k=0$. Resolve ties by a fixed rule.
+\end{itemize}
+
+\paragraph{Control after a wrong decision.}
+Let $W(z)=\max\{1,(|z|/4)^{12}\}$, write $W'$ for the value at the
+next visit and put $q=1/128$. Call a move to a finer grid an advance.
+On the event $|b-\xi|\le1/128$, an advance implies
+\[
+ |\widehat z-z|\le\frac{2/128}{(1/6)(1/6-1/128)}<1.
+\]
+Clipping towards $[0,1]$ cannot increase the distance to $p$, and
+rounding to the finer grid adds at most $w/4$. Hence $|z'|\le5/2$
+and $W'=1$. On the same event a return to a coarser grid requires
+$|z|>8$, by the formula for $|\xi|$. It gives
+$|z'|\le (|z|+1)/2\le9|z|/16$, so $W'\le(9/16)^{12}W$.
+Staying at level zero is impossible on this event.
+
+Even on failure, $|\widehat z|\le12$ on an advance, so
+$|z'|\le2(|z|+12+1/4)$ and $W'\le9^{12}W$ for every move.
+As $(9/16)^{12}+2^{-48}9^{12}<q$, conditional on the entire past
+at entrance,
+\[
+ \E[(W'-1)\mathbf1_{\rm advance}]\le qW,\qquad
+ \E[W'\mathbf1_{\rm no\ advance}]\le qW .
+\]
+
+
+\paragraph{How many visits can one level receive?}
+Index visits by $m$ and write $k_m,W_m,s_m$ for the level, weight and
+entrance time, starting with $s_0=0$. Count the terminal visit just once.
+Define
+\[
+ U_k=\E\sum_{m:k_m=k}W_m,\qquad
+ V_k=\E\sum_{m:k_m=k}W_m(s_m/4^k)^2 .
+\]
+Initially truncate both sums at any fixed visit index. Write
+$U_*=\max_k U_k$, $V_*=\max_k V_k$. All estimates below hold uniformly
+in the truncation, in $p$ and in the number of levels.
+
+For $k\ge1$ the number of arrivals from level $k-1$ is at most one
+plus the number of moves from $k$ to $k-1$, path by path. This follows
+by counting crossings of the boundary between these levels. Hence the
+expected number of such arrivals is at most $1+qU_*$. Their expected
+weight in excess of one per arrival is at most $qU_*$. Arrivals from
+level $k+1$ add at most $qU_*$ in expected weight. Level zero has one
+initial visit of weight one, with subsequent visits coming from level one
+or from staying at zero. Thus
+\[
+ U_*\le1+3qU_* .
+\]
+In particular $U_*$ stays bounded when we remove the truncation.
+
+\paragraph{When do the visits occur?}
+The duration $G_m=s_{m+1}-s_m$ of a nonterminal visit to level $k$
+has conditional second moment at most $C_0 16^k$. This follows by
+summing $2R$ geometric lengths of mean $1+4^k$. The duration and the
+decision may be dependent. Use the deterministic bound
+$W_{m+1}\le9^{12}W_m$ for terms containing $G_m^2$.
+
+Indeed, $s_{m+1}^2\le2s_m^2+2G_m^2$. For the first term an advance
+multiplies the squared time in units of the new grid by $1/16$ and
+the conditional expected weight on that event is at most $(1+q)W_m$.
+A return multiplies the squared time by $16$ and contributes expected
+weight at most $qW_m$. A stay at zero has time factor one. For the second
+term each level receives contributions from at most three neighbouring
+or equal levels and $16^{k_m-k_{m+1}}\le16$. Consequently
+\[
+ V_*\le\left(\frac{1+q}{8}+32q+2q\right)V_*+C_1 U_* .
+\]
+The coefficient is below one. Both maxima are therefore bounded by
+absolute constants, also for the full sums by monotone convergence.
+
+\paragraph{Risk at a deterministic time.}
+At a visit to level $k$, squared error is at most $16\cdot4^{-k}W_m$.
+For $k<L$ the visit can cover tick $t$ only if $s_{m+1}>t$.
+The two bounds just proved give
+\[
+ \E\sum_{m:k_m=k}W_m\mathbf1_{\{s_m\le t<s_{m+1}\}}
+ \le\min\{U_k,\,2\cdot16^k(V_k+C_0 U_k)/t^2\}.
+\]
+Summing $4^{-k}\min\{1,16^k/t^2\}$ on either side of $4^k=t$ gives
+$O(1/t)$. The terminal contribution is at most $16\cdot4^{-L}U_L$.
+Finally replace each step independently by a reset with probability
+$N^{-4}$. A reset in the last $\min(t,N^2)$ steps costs at most $N^{-2}$
+in risk. Otherwise the age is $t$ or at least $N^2$, and conditioning
+on it gives the asserted bound. The reset ensures uniqueness and the
+same stationary guarantee. Choosing the largest dyadic $N$ the budget permits proves Theorem~2, with a constant estimate for small budgets.
+
+
+\section{Sensitivity to loss of coherence}\label{sec:sensitivity}
+This section asks how quickly the advantage of Section~2 disappears when the qubit loses its phase, and gives explicit noise levels below which the advantage remains provable. Sections~8--10 then treat arbitrary designs.
+
+\paragraph{Noise model.}
+Throughout this section, after every tick (whether it continued, or measured and reset the qubit) the qubit passes through the memoryless dephasing channel
+\[
+ \mathcal D_\nu=(1-\nu)\,\id+\nu\,\Delta_Z,\qquad 0\le\nu<1,
+\]
+where $\Delta_Z$ removes all coherence in the computational basis. The channel is applied independently on every tick, independently of the samples and of the stopping coins, and the device receives no record of it. It leaves the classical label unchanged. This is the model of Section~8.
+
+\paragraph{The response under dephasing.}
+After a reset the coherence is $v=1$, and dephasing on that tick leaves $(1-\nu)$ on average. Each continuation multiplies the mean coherence by $(1-\nu)\bar z$, with $\bar z=\E z_X$. The measured coherence after $m$ continuations therefore has mean $(1-\nu)^{m+1}\bar z^m$, and the geometric sum of Section~2 becomes
+\[
+ \mu(x)=\operatorname{Im}\frac{(1-\nu)g}{1-(1-g)(1-\nu)\bar z}=\frac{Ax}{x^2+B}.
+\]
+For the original setting of Section~2 and the second setting of Section~11, respectively,
+\begin{align*}
+ A&=4,& B&=\left(\frac{5+(4K^2-1)\nu}{1-\nu}\right)^{2};\\
+ A&=3,& B&=\frac{(13+(16K^2-1)\nu)^2}{16(1-\nu)^2}.
+\end{align*}
+At $\nu=0$ these are $4x/(x^2+25)$ and $3x/(x^2+169/16)$. For every $A,B>0$ the potential $V=x^4+(2B-2)x^2$ has unclipped drift
+\[
+ \E[\Delta V\mid x]=2B-1-(4A-6)x^2,
+\]
+and clipping only removes outward moves. Hence, whenever $4A>6$,
+\begin{equation}\label{eq:noisybound}
+ R\le\frac{2B-1}{(4A-6)K^2}.
+\end{equation}
+The occupation argument of Section~2 is unchanged: each visit to a label still has mean duration $1/g$. A preparation flag is therefore not needed for the counter: dephasing of the freshly reset qubit only multiplies the drift by $1-\nu$. (If the reset qubit is protected from noise for one tick, as in an earlier formulation of this calculation, $A$ is multiplied by $1/(1-\nu)$ and $B$ is unchanged.)
+
+At fixed $\nu>0$ the drift is uniformly $O(K^{-3})$. Detailed balance makes all label weights equal up to factors $1+O(K^{-2})$, and at $p=0$ the risk tends to $1/3$ as $K$ grows. A counter tuned for noiseless operation therefore eventually becomes worse than a classical counter. The next two results quantify where.
+
+\begin{proposition}[Certified threshold for the noiseless tuning]\label{prop:fixedthreshold}
+Let $D=2(K+1)$ and let $L_D=1/(\sqrt{6(D-1)}+3)^2$ be the lower bound of Section~6 for every classical machine with $D$ states. Under the noise model above, the counter of Section~2 (respectively Section~11) has worst-case long-run risk strictly below that of every classical $D$-state machine whenever the right side of~\eqref{eq:noisybound} with $A=4$ (respectively $A=3$) is below $L_D$. This holds exactly for $0\le\nu<\nu^*(D)$, where $\nu^*(D)$ is the unique root in $(0,1)$ of the corresponding equation when the noiseless bound is below $L_D$, and $\nu^*(D)=0$ otherwise; as $D\to\infty$,
+\[
+ \nu^*_{\rm first}(D)\sim\sqrt{5/24}\,D^{-3/2}\approx0.456\,D^{-3/2},\qquad
+ \nu^*_{\rm second}(D)\sim(2\sqrt2)^{-1}D^{-3/2}\approx0.354\,D^{-3/2}.
+\]
+\end{proposition}
+
+\begin{proof}
+The right side of~\eqref{eq:noisybound} is continuous and strictly increasing in $\nu$ on $[0,1)$, because $B$ is, and tends to infinity as $\nu\to1$. The first claim is therefore the definition of $\nu^*$, and $\nu^*>0$ exactly when the noiseless bound is below $L_D$. For the asymptotics, $(2B-1)/((4A-6)K^2)\sim 2B/((4A-6)K^2)$ with $B\sim16K^4\nu^2$ in both settings in the regime $K^2\nu\to\infty$, while $L_D\sim1/(6D)\sim1/(12K)$. Equating gives $\nu^2K^3\sim(4A-6)/384$, that is $\nu\sim\sqrt{10/384}\,K^{-3/2}$ for $A=4$ and $\nu\sim\sqrt{6/384}\,K^{-3/2}$ for $A=3$. With $K\sim D/2$ these are the displayed constants. The regime $K^2\nu\to\infty$ is consistent since $\nu^*\gg K^{-2}$.
+\end{proof}
+
+Numerically, the larger of the two thresholds is $\nu^*=2.42\times10^{-5}$ at $D=128$ (second setting; the first does not separate), $3.13\times10^{-5}$ at $D=256$ (second setting) and $8.68\times10^{-6}$ at $D=1024$ (first setting). These values come from floating-point bisection of an explicit expression and are shown to three figures; as an exact spot check, at $D=256$ and $\nu=3.1\times10^{-5}$ rational arithmetic gives the bound $0.000559325\ldots<L_{256}=0.000563795\ldots$ for the second setting. Exceeding $\nu^*$ removes the certificate; it does not by itself prove that the advantage is lost. For $D=128$ to $1024$, the largest stationary risk of the second setting on a grid of 257 biases crosses $L_D$ within one per cent of that setting's own threshold $\nu^*_{\rm second}(D)$, because the drift bound is nearly attained.
+
+\begin{proposition}[A noise threshold independent of the dimension]\label{prop:retunedthreshold}
+Use the retuned counter of Section~8 without a preparation flag: keep $K+1$ labels, stop with probability $h^2/(1+h^2)$ and use the multiplier $1-h^2/4+ih(X-j/K)/4$, with $1/K\le h\le1$. Under the noise model above its response is $\mu=Ax/(x^2+B)$ with
+\[
+ A=4s,\qquad B=s^2\left(\frac{5+(4h^{-2}-1)\nu}{1-\nu}\right)^2,\qquad s=Kh,
+\]
+so~\eqref{eq:noisybound} gives $R\le(2B-1)/((16s-6)K^2)$. Fix $\nu\in(0,1)$ and take $h=c\sqrt\nu$ with $c>0$ fixed and $c\sqrt\nu\le1$. Then
+\[
+ \limsup_{K\to\infty} K R\le\frac{c\sqrt\nu}{8}\left(\frac{5+4c^{-2}-\nu}{1-\nu}\right)^{2},
+ \qquad \lim_{K\to\infty}K L_{2(K+1)}=\frac1{12}.
+\]
+With $c=\sqrt{12/5}$ the qubit design is certified to have smaller worst-case long-run risk than every classical machine of the same dimension, for all sufficiently large $D$, whenever
+\[
+ \sqrt{12/5}\,\sqrt\nu\left(\frac{20/3-\nu}{1-\nu}\right)^{2}<\frac23 ,
+\]
+which holds for all $\nu\le9\times10^{-5}$. To first order in $\nu$ the condition is $\nu<3/32000=9.375\times10^{-5}$; optimising $c$ exactly for each $\nu$ gives the condition $256\nu(5-\nu)^3<3(1-\nu)^4$, that is $\nu<9.372\times10^{-5}$ approximately. At $\nu=10^{-5}$ the limiting ratio of the certified qubit risk to the classical lower bound is below $0.33$, and at $\nu=10^{-6}$ below $0.11$.
+\end{proposition}
+
+\begin{proof}
+The response follows from the same geometric sum, with stopping probability $h^2/(1+h^2)$ and $\bar z=1-h^2/4+ihx/(4K)$; a symbolic computation is included with the code. The multiplier has modulus at most one for $h\le1$, so it is a valid channel. Since $s\ge1$, $4A-6=16s-6\ge10s>0$. With $h=c\sqrt\nu$ fixed and $K\to\infty$, $s\to\infty$ and $(2B-1)/((16s-6)K^2)\sim 2B/(16sK^2)=hQ^2/(8K)$, where $Q=(5+4c^{-2}-\nu)/(1-\nu)$. The classical limit follows from $(\sqrt{6(2K+1)}+3)^2\sim12K$. The function $c\mapsto c(5+4c^{-2})^2$ is minimised at $c^2=12/5$, where it equals $\sqrt{12/5}\cdot400/9$; the first-order condition $\sqrt{12/5}\,(400/9)\sqrt\nu/8<1/12$ is $\nu<3/32000$. At $\nu=9\times10^{-5}$ the exact left side is $0.6533\ldots<2/3$, and it is increasing in $\nu$. The ratios quoted are $12\cdot\sqrt{12/5}\,(400/9)\sqrt\nu/8$ up to $O(\nu)$ corrections, evaluated directly.
+\end{proof}
+
+\begin{figure}[t]
+\centering\includegraphics[width=.86\linewidth]{fig-threshold.pdf}
+\caption{Dephasing levels below which the one-qubit counter is \emph{provably} more accurate than every classical machine with the same number $D$ of memory states (shaded region for the retuned design). A counter tuned for noiseless operation (squares) tolerates only $\nu\approx0.46\,D^{-3/2}$, which vanishes as $D$ grows. Retuning the probe length to the noise level (circles) gives a threshold that approaches about $9.37\times10^{-5}$ (close to the first-order value $3/32000$) for every large $D$. Each point is the largest $\nu$ for which the closed-form bound~\eqref{eq:noisybound}, optimised over the probe parameter $h$ for the circles, lies below the classical lower bound of Section~6. Computed by floating-point bisection of explicit expressions; not a hardware calibration.}
+\label{fig:threshold}
+\end{figure}
+
+\paragraph{What the noise level means physically.}
+If tosses arrive every $\tau$ seconds and the qubit's phase is randomised at rate $1/T_2$, then roughly $\nu\approx\tau/T_2$ for $\tau\ll T_2$. Proposition~\ref{prop:retunedthreshold} therefore asks for a coherence time of more than about $10^4$ sample intervals, independently of the memory size; the noiseless tuning needs about $D^{3/2}$ sample intervals. This translation is only indicative: real devices also suffer gate, preparation and readout errors, which Section~11 treats only for the control parameters. All results here are theoretical memory comparisons; the cost of maintaining a qubit is outside the model.
+
+\section{Sharp asymptotic constants for the classical comparison}\label{sec:constants}
+This section determines the leading constants on the classical side.
+
+\begin{proposition}[Sharp classical constants]\label{prop:constants}
+For randomised, time-independent machines of $D$ states let $R_p$ be the long-run risk at $p$. Write $R_D^*$ for the optimal worst-case risk and $B_D^*$ for the optimal integrated risk under the uniform prior. The two optima may use different machines. Then
+\[
+ \lim_{D\to\infty} D R_D^*=\frac16,\qquad
+ \lim_{D\to\infty} D B_D^*=\frac{\pi^2}{64}.
+\]
+\end{proposition}
+This gives asymptotic answers to the two optimisation criteria in Leighton and Rivest (1986, Section~VI, questions~2 and~3). The exact minimax rule at each fixed $D$ is a separate question.
+
+\paragraph{Lower bounds.}
+Use the regularised classical experiment of Section 3 with $n=D-1$ and $h(p)=\E_p\widehat p$. Since the score has mean zero, Cauchy--Schwarz gives $|h'|\le\sqrt{R_p m'/f}$ for $f=p(1-p)$. For a smooth nonnegative weight $w$ vanishing at both endpoints, integrate $1=h'-(h-p)'$ against $w$ to obtain
+\[
+ \int_0^1 w\le
+ \left(n\int_0^1 w^2 R_p/f\right)^{1/2}
+ +\int_0^1 |w'|\sqrt{R_p}.
+\]
+Here $\int m'\le n$. Bounded convergence passes the inequality to the original machine as the reset probability goes to zero. Taking $w=f$ gives $1/6\le(\sqrt{n/6}+1/2)\sqrt{R}$, giving the second finite lower bound in Section~1 and the first lower limit. For uniform-prior risk $B$ take $w=f/\sqrt{f+\epsilon}$ with fixed $\epsilon>0$. Then $\int w\le(\sqrt n+\|w'\|_2)\sqrt B$. Take the lower limit in $n$ and then let $\epsilon\downarrow0$. The integral of $\sqrt f$ equals $\pi/8$.
+
+\paragraph{Matching chains.}
+Choose a smooth strictly positive probability density $\rho$ on $[0,1]$ and write $u$ for its inverse cumulative distribution function. At $y=j/n$, report $u(y)$, move one grid point right with probability $p(1-u(y))$, left with probability $(1-p)u(y)$ and otherwise hold. These moves use the observed bit and private randomness. The endpoints automatically suppress impossible moves. A unique stationary law exists for every $p$.
+
+Choose $V$ with $V'(y)=2(u(y)-p)$. Taylor expansion of its one-step drift in stationarity, with bounded third derivative, gives
+\[
+ R_p=\frac{1}{2n}\E_p\!\left[u'(y)\{p(1-u(y))+(1-p)u(y)\}\right]+O_\rho(n^{-2}).
+\]
+First $R_p=O_\rho(n^{-1})$ uniformly. Then use $u'=1/\rho(u)$ and Lipschitz continuity of the bracketed expression as a function of $u$. Replacing $u$ by $p$ costs $O_\rho(n^{-1/2})$ inside the expectation. Thus $nR_p=f(p)/\rho(p)+O_\rho(n^{-1/2})$ uniformly. For worst-case risk take $\rho$ proportional to $f+\epsilon$. For integrated risk take it proportional to $\sqrt{f+\epsilon}$. Taking the upper limit in $n$, then sending $\epsilon$ to zero, gives the displayed constants.
+
+
+\linespread{1.0}\selectfont
+\section{What a classical machine can do before stationarity}\label{sec:horizons}
+This section shows that the classical $1/D$ barrier is not an artefact of stationarity: it persists on average over any positive fraction of a time window.
+
+
+Fix one classical machine, including its initial law and its readout. Write
+$R_t(p)=\E_p[(\widehat p_t-p)^2]$ and $B_t=\int_0^1 R_t(p)\,dp$. The machine
+may be designed for a particular time window. It receives no clock signal
+during the run or at readout.
+
+\begin{theorem}[Classical risk on a time window]\label{thm:window}
+Let $T\ge1$ be an integer. For every nonempty subset $A$ of the integers
+in $[T,2T)$, put $\alpha=|A|/T$. Every $D$-state machine satisfies
+\[
+ \frac1{|A|}\sum_{t\in A} B_t\ \ge \max\left\{\frac{1}{6(2T+1)},\
+             \frac{\alpha^2}{54e^2(3D+1)}\right\}.
+\]
+Conversely, a single $D$-state machine achieves
+$\sup_p R_t(p)\le C(D^{-1}+t^{-1})$ at every $t\ge1$, with an absolute
+constant $C$.
+\end{theorem}
+
+Thus the optimal risk averaged over a fixed positive fraction of the
+window has order $D^{-1}+T^{-1}$, whether we integrate over the uniform
+prior or take the worst bias. For $T\ge D^2$, Theorem~2 gives order
+$D^{-2}$ throughout the window. A fixed classical machine can have
+$B_t\le cD^{-2}$ on at most an $O_c(D^{-1/2})$ fraction of the window.
+This leaves open the optimal classical rate at an isolated, preassigned
+horizon for unrestricted transition graphs.
+
+\subsection{A concentration bound at a random time}
+
+Draw an independent age $N$ with $\Prb(N=t)=b(1-b)^t$ for $t\ge0$,
+where $b=1/(2T)$. Let $q_i(p)$ denote the probability of state $i$ at
+this age. This is exactly the stationary experiment with resets in
+Section~3. Write $f=p(1-p)$ and $H^2=1/3+(D-1)/4$. The state score is
+the conditional mean of the enlarged score there. Jensen's inequality
+therefore gives
+\[
+ \int_0^1\sum_i \frac{((f q_i)')^2}{q_i}\,dp\le H^2 .
+\]
+Omit unreachable states. Each $f q_i$ vanishes at both endpoints, so
+twice its maximum is bounded by its total variation. Summing and applying
+Cauchy--Schwarz with weights $q_i$ gives $\sum_i\sup_p f q_i\le H/2$.
+For a fixed output in state $i$ the set of biases within distance $r$
+has length at most $2r$. Averaging over any independent readout randomness
+gives
+\[
+ \int_0^1 f(p)\Prb_p(|\widehat p_N-p|\le r)\,dp\le r H .
+\]
+
+For every $t\in[T,2T)$, $\Prb(N=t)\ge1/(2eT)$, since
+$(1-1/k)^{k-1}\ge e^{-1}$ for $k=2T$. Thus the age law dominates
+$a=\alpha/(2e)$ times the uniform law on $A$. For a time drawn uniformly
+from $A$, the preceding concentration bound becomes $rH/a$. Since
+$\int f=1/6$ and $f\le1/4$, integration of the error tail gives
+\[
+ \frac1{|A|}\sum_{t\in A}B_t
+ \ \ge\ 4\int_0^{a/(6H)}2r\left(\frac16-\frac{rH}{a}\right)dr
+ =\frac{a^2}{162H^2}.
+\]
+The remaining lower bound follows from the full-sample risk in Section~4.
+
+
+\subsection{A classical counter that works at every time}
+
+Use levels $n=2,4,\ldots,M$ for a power of two $M$. Store the level
+and a count $j\in\{0,\ldots,n\}$. Report $j/n$, starting at $1/2$.
+On each tick apply Samaniego's rule on the current grid. After this update,
+if $n<M$, independently promote $(n,j)$ to $(2n,2j)$ with probability
+$1/(4n)$. Promotion keeps the estimate unchanged. Fewer than $3M$ states
+suffice. Choose the largest $M$ with $3M\le D$, using a constant estimate
+for smaller budgets.
+
+Fix $p$ and condition on the promotion schedule alone. If the current
+estimate is $x$, its increment before promotion has mean $(p-x)/n$ and
+absolute value at most $1/n$. Hence the conditional risk $Q$ after $k$
+steps at a level with entrance risk $Q_n$ satisfies
+\[
+ Q\le (1-2/n)^k Q_n+1/(2n).
+\]
+The number $G_n$ of updates before leaving level $n<M$, including the
+last, is geometric on the positive integers, independent of $Q_n$. With
+$u=1/(4n)$ and $v=(1-2/n)^2$,
+\[
+ \E v^{G_n}=\frac{uv}{1-(1-u)v}\le\frac{u}{1-v}\le\frac18 .
+\]
+Taking $L^2$ norms over schedules now gives
+$\|Q_{2n}\|_2\le 8^{-1/2}\|Q_n\|_2+1/(2n)$. Because
+$2/\sqrt8<1$, induction yields $\|Q_n\|_2\le C_1/n$.
+
+Let $S_n=\sum_{m\le n}G_m$ be the departure time from a nonfinal level,
+summing only over the levels used. The geometric tail gives
+$\|G_m\|_4\le C_2m$ and hence $\|S_n\|_4\le2C_2n$. On the event that
+the machine is at level $n<M$ at time $t$, the conditional risk is at
+most $Q_n+1/(2n)$ and $S_n>t$. By Cauchy--Schwarz this level contributes
+at most
+\[
+ \frac{C_3}{n}\Prb(S_n>t)^{1/2}
+ \le \frac{C_4}{n}\min\{1,n^2/t^2\}.
+\]
+Summing the geometric series on each side of $n=t$ gives $O(1/t)$.
+The final level adds at most $\E Q_M+1/(2M)=O(1/M)$, proving Theorem~3.
+
+\subsection{A single horizon with few departures from a deterministic rule}
+
+Let $I_u$ be the memory state at time $u$. For any map $g$ from states to
+states, set
+\[
+ L_t=\int_0^1\sum_{u=0}^{t-1}\Prb_p(I_{u+1}\ne g(I_u))\,dp .
+ \qquad\text{Then}\qquad B_t\ge\frac1{12+36L_t}.
+\]
+Indeed, reveal the state path. Given $I_u=i$, the transition score in
+$s=\log(p/(1-p))$ on seeing $I_{u+1}=j$ is
+$\E_p[X_{u+1}\mid i,j]-p$, by differentiating the two-term mixture.
+Its conditional variance is bounded by the second moment of the posterior
+mean about its value at $j=g(i)$, choosing any centre in $[0,1]$ if
+that transition is impossible. This gives at most the conditional
+probability of a departure. The scores have conditional mean zero,
+so their variances add. As the logit score is $f$ times the score in $p$,
+Section~3's integration by parts gives the displayed bound.
+
+In particular, suppose each vertex of the transition graph has at most one
+successor within its own strongly connected component. Choose this
+successor when it exists. Each departure leaves a component forever,
+so $L_t\le D-1$ even with cycles of arbitrary length.
+
+
+\subsection{A single horizon for the smooth chains of Section 6}
+
+For these chains one can keep the leading constants. Fix a smooth
+positive density $\rho$ as in Section~6 and let $n=D-1$. Allow the
+initial distribution and the readout time $t_n$ to depend arbitrarily on
+$n$, independently of $p$, keeping the prescribed readout $u(j/n)$.
+Then
+\[
+ \liminf_{n\to\infty} n\sup_p R_{t_n}(p)\ge
+ \max_p \frac{f(p)}{\rho(p)},\qquad
+ \liminf_{n\to\infty} n B_{t_n}\ge
+ \int_0^1\frac{f(p)}{\rho(p)}\,dp .
+\]
+Section~6 attains both expressions for this density in stationarity.
+In particular, optimising over fixed smooth densities leaves the respective
+lower bounds $1/6$ and $\pi^2/64$, by integration and Cauchy--Schwarz.
+
+\paragraph{A truncated squared error.}
+Fix $p\in(0,1)$ and put $y_*=u^{-1}(p)$ and $d=u'(y_*)=1/\rho(p)$.
+Write $x=u(y)-p$ for $y=j/n$. Choose a small $\delta>0$ and a smooth
+function $h(x)=H_0(x^2)$, where $H_0(0)=0$ and $H_0'$ is nonincreasing,
+equals one near zero and vanishes above a small positive threshold. Then $0\le h(x)\le x^2$, $xh'(x)\le2h(x)$
+by concavity of $H_0$, and $h(x)\ge c x^2$ on $[-1,1]$ for some $c>0$.
+Choose the neighbourhood small enough that $u'(y)\le d+\delta$
+wherever $h'(x)\ne0$.
+
+Set $V(y)=h(u(y)-p)$. Taylor expansion of the one-step conditional drift
+gives, uniformly on the grid,
+\[
+ \E_p[\Delta V\mid y]=
+ -\frac{xh'(x)u'(y)}n+
+ \frac{[p(1-u(y))+(1-p)u(y)] V''(y)}{2n^2}
+ +O_{p,\rho,\delta}(n^{-3}).
+\]
+The first term is at least $-2(d+\delta)V(y)/n$. At $y_*$ the
+coefficient of $n^{-2}$ is $2f(p)d^2$. By continuity it is at least
+$2f(p)d^2-\delta$ near $y_*$. Outside that neighbourhood $V$ has a
+strictly positive minimum and the coefficient is bounded. Thus for all
+sufficiently large $n$, uniformly in $y$,
+\[
+ \E_p[\Delta V\mid y]\ge -\lambda V(y)/n+\gamma/n^2,\qquad
+ \lambda=2d+3\delta,\quad \gamma=2f(p)d^2-2\delta>0 ,
+\]
+where $\delta$ was chosen sufficiently small. Indeed the extra term
+$\delta V/n$ covers the bounded deficit away from $y_*$ and
+$\delta/n^2$ covers the remainder.
+
+\paragraph{Uniformity in the horizon.}
+Write $v_t=\E_p V(j_t/n)$. As $1-\lambda/n\ge0$ for large $n$, the
+recursion gives $R_t(p)\ge v_t\ge\min\{v_0,\gamma/(\lambda n)\}$
+for every $t$. Take a subsequence realising either lower limit and then a
+further subsequence along which the initial mean estimate converges to
+some $m$. For every fixed $p\ne m$ in the interior, $v_0$ stays bounded
+away from zero because $h(x)\ge c x^2$. Letting $\delta\downarrow0$
+shows $\liminf nR_{t_n}(p)\ge f(p)d$ on that subsequence. Continuity
+of $f/\rho$ gives the supremum claim even if its maximum occurs at $m$.
+Fatou's lemma gives the integrated claim.
+
+
+\subsection{Arbitrary jumps with a prescribed conditional mean}
+
+Let the readout in state $i$ be $u_i\in[0,1]$, allowing repeated values.
+For input $X\in\{0,1\}$ let the next readout $Y$ satisfy
+$\E[Y-u_i\mid i,X]=a_i(X-u_i+b_i)$ with $a_i>0$.
+Put $A=\max_i a_i$, $W_0=\sum_i A/a_i$ and $Q=1+\sum_i b_i^2$. Then
+\[
+ B_t\ge c/(W_0 Q) \qquad (t\ge1)
+\]
+for an absolute $c>0$. In particular, comparable step sizes and bounded
+$\sum b_i^2$ suffice for order $1/D$ as a lower bound. This includes the
+smooth chains in Section~6. Their $a_i$ averages the right and left
+spacings with weights $1-u_i$ and $u_i$, omitting zero weights.
+These spacings are of order $1/D$ and differ by $O(D^{-2})$ at
+interior points, so $b_i=O(D^{-1})$.
+
+\paragraph{Proof.}
+Give label $i$ weight $w_i=A/a_i+W_0 b_i^2/Q$, and put $W=\sum_i w_i\le2W_0$.
+Outside a set of length at most $1/8$, each interval containing $p$ has
+weight at most $24W$ times its length. Indeed, cover any compact subset
+of the exceptional set by finitely many open violating intervals, enlarging
+strict violations slightly if needed. Retain intervals greedily in decreasing
+order of length, discarding those meeting a retained interval. The retained
+intervals have total length at most $1/24$ and their concentric triples cover
+the subset. Use inner regularity.
+
+Take a remaining $p\in[1/4,3/4]$ and write $x=u_i$. Define
+\[
+ V(x)=W(x-p)^2+\sum_j w_j\big\{|x-u_j|-|p-u_j|
+                 -\operatorname{sgn}(p-u_j)(x-p)\big\}.
+\]
+Only labels between $p$ and $x$ contribute to the sum. Thus
+$W(x-p)^2\le V(x)\le49W(x-p)^2$. The slope $s_x$ obtained with
+$\operatorname{sgn}(0)=0$ satisfies $|s_x|\le50W|x-p|$.
+The corner at $u_i$ gives $V(Y)-V(x)\ge s_x(Y-x)+w_i|Y-x|$.
+Since the conditional means given the two inputs differ by $a_i$,
+$\E_p[|Y-x|\mid i]\ge a_i/4$. Therefore with $C=5050$,
+\[
+ \E_p[V(Y)-V(x)\mid i]\ge
+ a_i\big[w_i/4-50V(x)-50|b_i|\sqrt{WV(x)}\big]
+ \ge A/4-CQ a_i V(x),
+\]
+using $50|b_i|\sqrt{WV}\le W_0 b_i^2/(4Q)+2500Q(W/W_0)V$.
+
+If $CQA\le1$, iteration gives $\E_p V(\widehat p_t)\ge
+\min\{W/256,1/(4CQ)\}$ after excluding also biases within $1/16$
+of the initial mean. If $Q>W$, Section~3 already gives the claim since
+$W_0 Q\ge D^2$. Otherwise, when $CQA>1$, states with $CQa_i\le1$
+give $\E_p[V(Y)\mid i]\ge A/4>1/(4CQ)$. The rest give
+$\E_p[V(Y)\mid i]\ge W a_i^2 f(p)\ge3/(16 C^2 Q)$ by conditional
+variance. Use the upper bound on $V$ and integrate over the remaining
+set of length at least $1/4$.
+
+\paragraph{Why a fixed-time information bound needs care.}
+A counter storing the sum of the input bits modulo $D$ determines a statistic
+$Z$ of modulus one with mean $(1-p+p e^{2\pi i/D})^t$. At $t=D^2$ the
+derivative of this mean has modulus of order $D$ uniformly on
+$[1/4,3/4]$ as $D\to\infty$, since the base has squared modulus
+$1-4f(p)\sin^2(\pi/D)$. Cauchy--Schwarz therefore gives Fisher
+information $\Omega(D^2)$ there. The mean winds repeatedly
+around zero. High local sensitivity alone does not give an accurate
+estimate on the whole interval.
+
+
+\section{A lower bound for every estimator with a noisy qubit}
+\label{sec:global}
+
+Suppose the device stores a classical label together with one qubit. After each ideal update, independently with probability $\nu>0$, completely dephase the qubit in a fixed basis without changing the label. The device receives no record of this event. The ideal update may use any channel conditional on the latest sample, including measurements, changes of label and error correction within the allotted memory. Only the stated memory survives between samples. We allow arbitrary terminal readout from that memory.
+
+This section proves a lower bound valid for every design with a dephasing qubit, whatever its update.
+
+\begin{proposition}[Dephasing lower bound]\label{prop:noiselower}
+For total dimension $D$ the worst-case long-run mean squared error obeys
+\[
+ R\ \ge\ \frac{1}{12+24(6D+1)/\nu}.
+\]
+\end{proposition}
+Thus at any fixed positive $\nu$ the optimal rate is $\Theta(D^{-1})$. The ordinary classical estimator attains the upper rate using diagonal states alone. The bound implies that an $O(D^{-2})$ risk requires $\nu=O(D^{-1})$. Section~\ref{sec:local} closes the remaining gap when the device makes measurements and prepares fresh states on transfers between bounded groups of labels.
+
+More generally, let the memory be a direct sum of quantum blocks of dimensions $d_j$, with no coherence between blocks. Put $D=\sum_j d_j$ and $m=\sum_j d_j^2$. The latter counts the real coordinates of a Hermitian operator on these blocks. If the noise dephases every block in its designated basis on the same event, the bound holds with $6D+1$ replaced by $2m+2D+1$. For a classical label and one qubit, $m=2D$. For unrestricted coherent memory $m=D^2$, so the conclusion about the classical rate does not follow.
+
+\subsection{A classical chain at the dephasing times}
+
+Write $\Phi=(1-p)\Phi_0+p\Phi_1$ for the ideal update averaged over the independent sample and $\mathcal D$ for complete dephasing. Use column vectors for states. First replace a step with probability $b\in(0,1)$ by a reset to the prescribed initial state $\rho_0$. The resulting channel is
+\[
+ \Psi_b=(1-b)[(1-\nu)I+\nu\mathcal D]\Phi
+      +b\,\rho_0\operatorname{Tr}
+      =r\Phi+(1-r)SU,\qquad r=(1-b)(1-\nu).
+\]
+Here $S$ prepares one of the $D$ basis states or, for an extra label, $\rho_0$. The map $U$ outputs the basis probabilities after $\Phi$, scaled by $(1-b)\nu/(1-r)$, and outputs the extra label with weight $b/(1-r)$ times the input trace. Thus $U$ consumes either one sample or none. The extra label records a reset only in the mathematical description.
+
+For fixed $p,b,\nu$, keep $S,U,\Phi$ fixed while varying $z$. Define
+\[
+ H(z)=U(I-z\Phi)^{-1}S,\qquad K(z)=(1-z)H(z).
+\]
+For $0\le z<1$, $K(z)$ is a stochastic matrix on $D+1$ labels. Each column has a positive probability of the reset label, hence there is a single recurrent class. If $\pi$ is stationary for $K(r)$, the stationary state of $\Psi_b$ is
+\[
+ \rho_b=(1-r)(I-r\Phi)^{-1}S\pi .
+\]
+Indeed $U\rho_b=\pi$ and substitution gives $\Psi_b\rho_b=\rho_b$. Uniqueness follows from the reset.
+
+\paragraph{Why tree lengths matter.}
+By the Markov chain tree theorem the weight of root $i$ is proportional to the sum over spanning trees directed towards $i$ of the product of their transition probabilities. Equivalently that sum is the principal minor of $I-K$ deleting $i$. To see the minor identity, expand its determinant column by column, writing column $j$ before deletion as $\sum_{k\ne j}K_{kj}(e_j-e_k)$. A directed cycle makes the selected columns dependent. Otherwise they form a tree towards $i$ and the determinant is one by ordering vertices by distance to $i$. The adjugate identity then gives stationarity, since the other cofactors in each row of the adjugate agree by the column-sum condition.
+
+Each tree has $D$ edges. The common factor $(1-z)^D$ cancels when normalising their weights. Let $F(z)$ be the total weight over all rooted trees using entries of $H(z)$. These entries have nonnegative power series in $z$. The term of degree $t$ for an edge represents $t$ ordinary updates before the event represented by $U$. After expanding the trees and normalising at $z=r$, the expected total of these exponents is $rF'(r)/F(r)$. Rare edges can have long conditional waiting times. A bound on their unconditional waiting times would not suffice.
+
+\subsection{A degree bound for the entire tree sum}
+
+Delete row $i$ from $U$ and column $i$ from $S$, obtaining $U_i,S_i$. The determinant identity $\det(I-AB)=\det(I-BA)$ gives
+\[
+ F(z)=
+ \frac{\displaystyle\sum_i
+ \det\big(I-z\Phi-(1-z)S_iU_i\big)}
+ {(1-z)^D\det(I-z\Phi)}.
+\]
+The numerator has degree at most $m$ and the denominator degree at most $m+D$. All poles have modulus at least one because the powers of $\Phi$ are bounded. The use of a single common determinant for the whole tree sum is essential to the bound.
+
+\paragraph{An elementary growth estimate.}
+Let $F$ be any nonzero rational function with nonnegative Taylor coefficients at zero, no poles in the open unit disc, and both degrees at most $h$. For $0<r<1$,
+\[
+ rF'(r)/F(r)\le h(1+r)/(1-r).
+\]
+Indeed $|F(z)|\le F(r)$ on $|z|=r$. For each finite pole $\alpha$, repeated with multiplicity, multiply $F(z)$ by
+\[
+ \frac{r(z-\alpha)}{r^2-\bar\alpha z}.
+\]
+Cancel a pole of order $k$ at infinity with $(r/z)^k$. All factors have modulus one on the circle. The product is analytic on the exterior, including infinity, so its modulus is at most $F(r)$ there by the maximum modulus principle. At the positive point $r$ equality holds. Take the outward derivative of the logarithm of the modulus there. Each finite pole contributes at most
+\[
+ \frac{|\alpha|^2-r^2}{|r-\alpha|^2}
+ \le \frac{1+r}{1-r}
+\]
+to the upper bound on $rF'(r)/F(r)$, and the pole at infinity contributes $k$. The total pole multiplicity is at most $h$. This proves the estimate. At $r=0$ the tree sum has $F(0)>0$ by the reset and the expected exponent is zero.
+
+\paragraph{A more informative observation.}
+Draw the expanded tree. Its root has law $\pi$. From that root independently draw a final age $t$ with probability $(1-r)r^t$ and apply $\Phi^t$ to the prepared state. This generates $\rho_b$ on average. Expand every occurrence of $\Phi$ into its two sample-conditioned maps, including those in $U$ when a basis outcome occurs. For each edge the resulting coefficients are nonnegative because they are probabilities for a fixed sample word. Retain the tree, the exponents and all sample words. Conditional on this information the readout law is independent of $p$. This describes a statistical comparison experiment, without requiring the device to store its history.
+
+Let $T$ count the total word length including the terminal age and the at most $D$ extra samples in the edge events. The estimate just proved gives, uniformly in $p$,
+\[
+ \mathbb E_p T
+ \le D+(m+D)\frac{1+r}{1-r}+\frac{r}{1-r}
+ \le \frac{2m+2D+1}{\nu}=:M.
+\]
+Here $1-r\ge\nu$. The tree has a fixed number of edges and their expansions have geometric tails before normalisation. All moments exist and the differentiated series converge locally uniformly on $0<p<1$.
+
+\subsection{From word length to estimation risk}
+
+An expanded observation with $J$ ones has probability proportional to a nonnegative constant times $p^J(1-p)^{T-J}$. Its length is random and the normalisation can depend on $p$. Write $f=p(1-p)$, $Z=J-pT$ and $u(p)=\mathbb E_p Z$. The score, meaning the derivative of log probability in $p$, is $V=(Z-u)/f$. Differentiating the mean gives
+\[
+ \operatorname{Var}_p Z=f\big(u'(p)+\mathbb E_p T\big),
+ \qquad |u(p)|\le M .
+\]
+Under a uniform prior on $p$ it follows by integration by parts that
+\[
+ \mathbb E[f^2 V^2]\le M\int_0^1(|f'|+f)\,dp=2M/3 .
+\]
+The same integration applied to the product of $f$ and each observation probability gives
+$\mathbb E[(\widehat p-p)(f'+fV)]=1/6$.
+One may first integrate over $[\epsilon,1-\epsilon]$ and then let $\epsilon$ tend to zero. The endpoint terms vanish by the bounds on $u$ and on the loss, and the score term is integrable by the preceding estimate. As the score has conditional mean zero,
+\[
+ \mathbb E[(\widehat p-p)^2]\ge
+ \frac{(1/6)^2}{1/3+2M/3}=\frac1{12+24M}.
+\]
+Finally, $\rho_b$ is the geometric average of the unregularised noisy channel started at $\rho_0$, with reset probability $b$. As $b\downarrow0$ this tends pointwise to the Ces\`aro state. Bounded convergence preserves the integrated bound, which also lower-bounds the worst-case risk. The argument allows any prescribed initial state, and hence also gives a lower bound when risk is maximised over stationary states.
+
+\paragraph{Retuning the counter.}
+For $0<\nu\le1/2$ choose $h=\max\{1/K,\sqrt{\nu}\}$ and $s=Kh$. Keep the label $j$ and estimate $j/K$. Change the stopping probability to $h^2/(1+h^2)$ and the ideal coherence multiplier to $1-h^2/4+ih(X-j/K)/4$. Its modulus is at most one. Dephasing on a measurement tick has no effect on the reported label, but dephasing the newly reset qubit on that tick would reduce its initial coherence. To avoid this, store a classical flag and prepare the fresh qubit at the beginning of the next tick, before deciding whether to measure. This changes the dimension by at most a constant factor. (For this counter the flag is in fact unnecessary: as in Section~\ref{sec:sensitivity}, dephasing the fresh qubit only multiplies $A$ by $1-\nu$, and $4A-6\ge10s$ still holds; see Proposition~\ref{prop:retunedthreshold}.) The geometric sum now gives drift $Ax/(x^2+B)$ for $x=Kp-j$, with
+\[
+ A=\frac{4s}{1-\nu},\qquad
+ B=s^2\left(\frac{5+(4/h^2-1)\nu}{1-\nu}\right)^2 .
+\]
+Using $x^4+(2B-2)x^2$ as before, the risk is at most $(2B-1)/[(4A-6)K^2]$. Since $B=O(s^2)$ and $4A-6\ge10s$, this is $O(K^{-2}+\sqrt{\nu}/K)$. For $\nu>1/2$ the classical estimator suffices for the same order. Thus under this noise model the optimal risk lies between orders $D^{-2}+\nu/D$ and $D^{-2}+\sqrt{\nu}/D$.
+
+
+\section{Sharp noise dependence when the qubit is reset on transfers}
+\label{sec:local}
+
+Many devices reuse a qubit for a sequence of measurements. A measurement can take an arbitrary number of samples. When the device transfers control to another counter setting it prepares a fresh state. In this architecture the lower and upper orders coincide even when the noise probability tends to zero.
+
+\paragraph{Model.}
+Partition the classical labels into groups of bounded total Hilbert dimension. Within a group the device may update the qubit and change labels arbitrarily. A transfer between groups consists of a measurement outcome followed by preparation of a prescribed state in the destination group, with no other dependence on the incoming state. Each group has a bounded number of entry states and a bounded number of transfer outcomes. An outcome may route to arbitrarily many destinations using a fixed classical probability distribution. Both the measurement and the decision to stay can depend on the current sample. The ideal operations still precede the independent, unobserved dephasing of Section~\ref{sec:global}. One may also specify transfers that return to the same group. Bounds on group size and the numbers of types are constants independent of the total dimension $D$ and noise probability $\nu$.
+
+\begin{theorem}[Transfer model]\label{thm:transfer}
+For this class, allowing at least the counter with one fresh-state flag and two directions, the optimal worst-case long-run mean squared error has order
+\[
+ \boxed{\qquad D^{-2}+\frac{\sqrt{\nu}}{D},\qquad 0\le\nu\le1 .\qquad}
+\]
+The same order holds for the uniform-prior optimum. In particular the ideal order persists exactly when $\nu=O(D^{-2})$. Arbitrary time-independent readout and arbitrary initial laws are allowed.
+\end{theorem}
+ The upper bound uses the retuned counter of Section~\ref{sec:global}, grouping the two values of its preparation flag at each $j$. All transfer destinations receive a label and a fixed qubit state. At $\nu=0$ use Section~2. For the lower bound it suffices to prove the noise term for $0<\nu\le1$.
+
+\subsection{A bound for a single stretch between events}
+Here and below constants may depend on the fixed group bounds. Add an independent reset to the initial law with probability $b\in(0,1)$ in place of the ordinary step. Write $r=(1-b)(1-\nu)$. In one group let $A(p)$ be the ideal, trace-nonincreasing map of staying without a transfer, averaged over the sample. Set
+\[
+ H(p)=(I-rA(p))^{-1},\qquad F(p)=C(p) H(p)\rho .
+\]
+Here $\rho$ is a fixed entry state and $C(p)$ is an affine nonnegative functional, positive in the sense of preserving the nonnegative cone on positive operators. Both $A$ and $C$ are mixtures at weights $1-p,p$ of their endpoint maps. We include constant functionals. A nonzero $F$ is strictly positive on $(0,1)$ because its geometric expansion is a sum of nonnegative terms for fixed sample words. Its numerator and denominator degrees are bounded by a constant $h$ by the adjugate formula. We can use the same $h$ for the variable $z$ in $C(p)(I-zA(p))^{-1}\rho$.
+
+
+\paragraph{Lemma.}
+For $J=[1/4,3/4]$ and $\ell=\log F$ there is a uniform $c$ such that
+\[
+ \sup_{p\in J}|\ell'(p)|+\int_J|\ell''(p)|\,dp\le c/\sqrt{\nu}.
+\]
+This estimate does not depend on the probability of the event represented by $C$.
+
+\paragraph{Proof.}
+For fixed $p$ the power series in $z$ has nonnegative coefficients. All poles are outside the open unit disc by trace contraction on Hermitian inputs. The growth estimate of Section~\ref{sec:global} bounds the mean exponent under the series weights at $r$ by $h(1+r)/(1-r)\le2h/\nu$. If $r=0$, the nonzero terms have exponent zero. Expanding the hidden samples in the maps now gives weights proportional to $p^a(1-p)^{t-a}$, $0\le a\le t$, with mean length at most $1+2h/\nu$. Differentiating the logarithm twice yields a nonnegative variance plus the average of $-a/p^2-(t-a)/(1-p)^2$. Derivatives commute with the series on compact interior intervals by geometric domination. Thus on $J'=[1/8,7/8]$,
+\[
+ \ell''\ge-64(1+2h/\nu).
+\]
+Take $w=\sqrt{\nu}/8$. On either of the intervals $[p-w,p]$ and $[p,p+w]$ there is a real point at distance at least $w/(8h+4)$ from every complex root of both numerator and denominator. The excluded intervals have total length at most $4hw/(8h+4)$. At each such point the logarithmic derivative, a signed sum of at most $2h$ simple fractions counted with multiplicity, has absolute value at most $2h(8h+4)/w$. Integrate the one-sided curvature bound to the right to bound $\ell'(p)$ from above and from the left to bound it below. This proves the supremum estimate. Unless identically zero, $\ell''$ is rational with only a bounded number of zeros in $J$. On each interval of constant sign the integral of its absolute value is at most twice the supremum of $|\ell'|$. This proves the lemma.
+
+\subsection{A chain on recorded event types}
+For analysis, start a new stretch at each transfer, dephasing within a group or external reset. On a transfer, absorb the average dephasing of the prepared state into its definition. On internal dephasing record the resulting basis label. On an external reset draw the initial group and use its prescribed conditional initial state. These records need not be available to the device. There are $O(D)$ entry types. We can include separate external-reset types even where their prepared states coincide with other states.
+
+From entry type $i$ in group $a$, the expected occupation operator until the next event, including the first tick and excluding the next entry, is $H_a\rho_i$. Sum over zero or more ordinary continuations. All event probabilities are scalars of the form in the lemma. Specifically, internal dephasing into basis vector $k$ has functional $(1-b)\nu\langle k|A_a(p)(\cdot)|k\rangle$. A transfer has functional $1-b$ times its ideal outcome probability. The total reset functional is $b\operatorname{Tr}$.
+
+
+Split routes by their fixed probabilities after these events. The resulting stochastic matrix on entry types may have parallel edges, which we keep distinct. It has a unique recurrent class because each entry has positive probability of a reset to the same distribution. For each source the number of different functions, up to positive scalar multiples, is bounded. Zero edges can be removed throughout the interior.
+
+Let $\pi_i$ be its stationary probabilities. The ordinary stationary memory has block contributions proportional to
+$\sum_i\pi_i H_{a(i)}\rho_i$,
+with terms embedded in the appropriate groups. Indeed the continuation subtracts $\sum_i\pi_i\rho_i$ from this sum by the inverse identity. All event transitions add exactly that operator back by stationarity of $\pi$. Normalise by the total trace. The external reset guarantees uniqueness.
+
+\paragraph{Readout.}
+It suffices to consider one projective measurement in each group. For a general measurement $M(dy)$ its first moment $B=\int yM(dy)$ has spectrum in $[0,1]$ and $\int y^2M(dy)\ge B^2$. This follows by expanding the integral of $(yI-B)M(dy)(yI-B)$. The spectral measurement of $B$ keeps the mean and can only reduce squared loss. Restrict the effects to the classical blocks first. Thus there are only a bounded number of terminal effects per entry source.
+
+\subsection{Information carried by the stationary readout}
+Use the directed tree formula of Section~\ref{sec:global} for $\pi$. A more informative experiment reports a rooted tree with its individual edge routes, the root $i$ and a terminal readout $y$ in its group. Its unnormalised weight $W$ is the product of all tree-edge probabilities and $\operatorname{Tr}(M_y H_{a(i)}\rho_i)$. Normalising by $Z=\sum W$ gives the desired readout marginal. Discard identically zero terms. Write $I(p)$ for the Fisher information of this finite experiment.
+
+The logarithm of each $W$ contains one term for each source, an edge at a nonroot and a terminal factor at the root. Consequently $|(\log Z)'|\le c_1D/\sqrt\nu$ on $J$, by averaging $(\log W)'$. The identity
+\[
+ I(p)=(\log Z)''-\mathbb E_p[(\log W)'']
+\]
+follows by differentiating the finite sum. Integrate the first term by endpoints. For the second, bound its absolute value by the sum over all sources and all distinct local factors of $|(\log F)''|$. Fixed routing constants disappear. The lemma gives $\int_J I\le c_2 D/\sqrt\nu$.
+
+Take a fixed nonnegative differentiable function $w$ on $J$ vanishing at both endpoints with $\int_J w=1$. Integration by parts against the score and Cauchy--Schwarz give
+\[
+ 1\le \left(\int_J R_p\,dp\right)
+ \left(\int_J (w')^2\,dp+\|w\|_\infty^2\int_J I(p)\,dp\right),
+\]
+where $R_p$ is the regularised mean squared error. Let $b\downarrow0$ by bounded convergence. This proves the required lower bound. The argument also allows a total of $O(D)$ distinct local factors summed across all source types. It does not bound the cost of coherent transfers that carry an arbitrary incoming qubit state into the next group.
+
+\paragraph{Overlapping groups.}
+The proof needs only bounded reach before the next measurement and preparation. The sets reachable from different entry types may overlap. Take $A$ to be the whole ideal continuation map excluding recorded transfers. If each entry can visit only a bounded number of labels through these continuations, then its column of $(I-rA)^{-1}$ is supported on that set and has a bounded-degree representation obtained by restriction to it. Count basis and conditional initial entries as well. With $O(D)$ distinct local factors in total, the same proof applies. In particular, a bounded number of coherent moves with bounded branching between successive preparations is allowed.
+
+
+\section{Noise and sample size together}\label{sec:joint}
+We can make the noise-dependent accuracy in Section~\ref{sec:local} effective at finite times. A qubit supplies comparison bits. Below the resolution of a single probe, a classical walk accumulates comparisons until it reaches one of two thresholds.
+
+\begin{theorem}[Noise and sample size]\label{thm:joint}
+Under the transfer assumptions of Theorem~4, fix a positive constant $\alpha\le1$ and a subset of at least $\alpha T$ times in $[T,2T)$. For a common machine and readout the optimal risk averaged over those times has order
+\[
+ \boxed{\quad D^{-2}+\sqrt{\nu}/D+T^{-1}.\quad}
+\]
+The result holds for a uniform prior or worst-case bias. One device for each $(D,\nu)$ achieves $O(D^{-2}+\sqrt{\nu}/D+t^{-1})$ at every $t\ge1$. Its unique stationary state achieves $O(D^{-2}+\sqrt{\nu}/D)$. The groups and type counts in the upper bound are bounded by absolute constants. As in Theorem~4 the two-sided comparison assumes structural bounds large enough for the construction.
+\end{theorem}
+
+
+\paragraph{Lower bound.}
+For $\nu>0$ use the reset with $b=1/(2T)$ from Section~7, so that the regularised state is exactly a mixture over ages. Section~\ref{sec:local} gives a finite experiment with integrated information at most $C D/\sqrt\nu$ on $J$, uniformly in $b$. For any readout we may first apply the first-moment reduction of that section, which improves risk at every time. For the reduced output probabilities $q_i$ the same information bound holds by conditioning the score. Fix a nonnegative differentiable weight $w$ on $J$, vanishing at its endpoints with integral one. As in Section~7,
+\[
+ 2\sum_i\sup_J wq_i\le\int_J|w'|+\|w\|_2\left(\int_J I\right)^{1/2}
+ \le C'\sqrt{D/\sqrt{\nu}} .
+\]
+For the reduced measurement the probability of absolute error at most $r$, integrated with weight $w$ and averaged over the subset, is at most $(2e/\alpha)C'r\sqrt{D/\sqrt\nu}$ by geometric domination. Choose $r$ to make this $1/2$. The unweighted average risk is at least $r^2/(2\|w\|_\infty)$. The same lower bound follows for the original squared loss. The dimension and full-sample lower bounds hold separately at every time, including when $\nu=0$.
+
+\paragraph{Without the transfer restriction.}
+For arbitrary qubit transfers Section~\ref{sec:global} bounds the integrated squared score weighted by $f^2$ by $2M/3$ uniformly in $b$, where $M=(6D+1)/\nu$. Conditioning on the reduced readout thus allows $H^2=1/3+2M/3$ in Section~7.1. Its integration gives
+\[
+ \frac1{|A|}\sum_{t\in A} B_t\ge
+ \frac{\alpha^2}{216e^2(1+2M)}.
+\]
+For a fixed positive fraction of times the lower order becomes $D^{-2}+\nu/D+T^{-1}$. At fixed positive noise the upper bound matches in order.
+
+\subsection{One noisy estimator for every horizon}
+
+For $0\le\nu\le1/2$, modify the visits of the simultaneous construction
+in Section~4. Keep its grids, clipping, rounding and restarts. A restart enters the fresh flag with a basis state, unaffected by dephasing.
+At width $w$ take $h$ to be the smallest dyadic scale at least
+$\max(w,\sqrt\nu)$. Use the fresh-state flag of Section~\ref{sec:global}
+and local probes at width $h$. For a probe centred at $r\in[0,1]$ the
+two mean signs, for Pauli $X$ and $Y$ respectively, are the real and
+imaginary parts of
+\[
+ (A-iB)^{-1},\qquad A=5/4+\nu(h^{-2}-1/4),\qquad
+ B=\frac{(1-\nu)(p-r)}{2h}.
+\]
+Indeed the geometric sum now attenuates each continuation by $1-\nu$.
+In particular $5/4\le A\le9/4$.
+
+\paragraph{Deciding when to return.}
+First estimate the real part at $r=c$ to within $1/128$, with failure
+probability at most $2^{-50}$, using a constant number of probes by
+Hoeffding's inequality. Return to the coarser grid if the estimate is
+below $1/32$. On success this cannot happen when $|p-c|\le8h$, since
+$|B|\le4$. It must happen when $|p-c|\ge40h$, since $|B|\ge10$.
+
+If the first test permits refinement, test the sign of $p-r$ at $r=c+jw$, for integers
+$-10\le j\le10$. For $r$ outside $[0,1]$ give the known sign. In the
+remaining cases, if the first test was accurate and $|p-r|\ge w$, then
+$w/(4h)\le|B|\le25$. The mean Pauli $Y$ sign $\mu$ therefore has
+the correct sign and $|\mu|\ge w/(2600h)$. Starting from zero, add
+successive signs until hitting $\pm m$, $m=\lceil65536h/w\rceil$.
+The probability of the wrong boundary is at most
+$\exp(-2m|\mu|)$ by the biased walk formula
+$[1+((1+|\mu|)/(1-|\mu|))^m]^{-1}$. A union bound gives probability
+at most $2^{-48}$ of any required guarantee failing.
+
+Return if the sign at $-10$ is negative or that at $10$ positive.
+Otherwise advance towards $c+w\widehat z$, with $\widehat z$ equal
+to the largest positive-sign index plus $1/2$. On success a return
+requires $|z|>8$ for $z=(p-c)/w$. On a successful advance,
+$|\widehat z-z|\le3/2$ since every index at distance at least one
+from $z$ has the correct sign. Hence $|z'|\le7/2$. Even on failure
+$|\widehat z|\le10$ on an advance. These facts imply the same two
+conditional bounds for $W$ as in Section~4.
+
+\paragraph{Time and memory.}
+Each boundary test has a geometric tail in blocks of $16m^2$ probes.
+Indeed, orient the walk so its drift is nonnegative. Until exit it can be
+coupled above a symmetric walk. The latter gains at least $2m$ in one block with probability at
+least $3/32$, by symmetry and the Paley--Zygmund inequality applied to
+the squared displacement (fourth moment at most three times the squared
+variance). This gain forces an exit from any interior start.
+If $J$ probes are used, probe $i$ is fresh on $\{J\ge i\}$.
+The triangle inequality bounds the $L^2$ norm of the duration by
+$C h^{-2}\sum_{i\ge1}\Prb(J\ge i)^{1/2}=O(m^2/h^2)=O(w^{-2})$.
+The visit argument therefore gives risk $O(t^{-1}+N^{-2})$ at every
+$t$ and stationary risk $O(N^{-2})$ after adding restarts.
+
+The tests run successively, using $O(h/w)$ labels per centre. Each
+probe starts with a fresh state. Group the two flag values at
+each count. Each group has a bounded number of outcomes. The dimension is $O(N+\sqrt\nu N^2)$.
+Choose $N$ within a small constant factor of
+$\min(D,\sqrt{D/\sqrt\nu})$, ignoring the second term at zero noise.
+Small budgets use a constant estimate. For $\nu>1/2$ use Section~7.2.
+
+
+
+\linespread{1.06}\selectfont
+\section{Finite improvements and implementation precision}\label{sec:finite}
+This section gives the second setting of the counter, the finite comparisons at $D=128$ and $256$, and the control precision that the constructions need.
+
+\paragraph{A smaller separation.}
+The counter of Section~2 permits other choices of its waiting probability and multiplier. Change only
+\[
+ g=\frac{3}{4K^2+3},\qquad z_X=1-\frac{1}{16K^2}+i\frac{X-j/K}{4K}.
+\]
+Then $|z_X|^2\le1-1/(16K^2)+1/(256K^4)\le1$. The same geometric sum now gives
+$\mu(x)=3x/(x^2+169/16)$. With $V=x^4+(153/8)x^2$, direct expansion gives
+\[
+ \E[\Delta V\mid x]=6x^2+\frac{161}{8}
+ -4x(x^2+169/16)\mu(x)=\frac{161}{8}-6x^2
+\]
+before clipping. Thus the risk is at most $161/(48K^2)$. At $K=63$ this is below $1/1155$, already a strict separation from the Section~3 bound at $D=128$. It compares six classical bits and a qubit against seven classical bits. The rows below use the stronger Section~6 comparison. Both errors refer to the worst-case long-run criterion.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rllrr@{}}
+\toprule
+$D$ & Classical & Hybrid (setting) & Classical lower & Hybrid upper\\\midrule
+128 & 7 bits & 6 bits and 1 qubit (second) & 0.001067661 & 0.000845092\\
+256 & 8 bits & 7 bits and 1 qubit (first) & 0.000563795 & 0.000303801\\
+256 & 8 bits & 7 bits and 1 qubit (second) & 0.000563795 & 0.000207959\\
+\bottomrule
+\end{tabular}
+\end{center}
+The bounds round outwards. They compare a specified machine with a guarantee on all competitors. They do not identify the exact finite minimax values.
+
+\paragraph{Structured precision errors.}
+Section~2 has rational channel entries with $O(\log D)$ bits per entry. The angles in a rotation and the amplitudes in a dilation need not be rational. For the original setting, allow any valid multipliers within $1/(4K^2)$ of the prescribed values, keeping $g$ and the measurement and reset exact. The geometric response becomes $4/(5-ix+\epsilon)$ with $|\epsilon|\le1$. Its deviation from $4/(5-ix)$ is at most $5/(25+x^2)$ by the reverse triangle inequality. The potential of Section~2 therefore has drift at most
+\[
+ 49-10x^2+20|x|\le69-5x^2.
+\]
+It follows that $R\le69/(5K^2)$. For the first, target-specific multiscale machine an error at most $w^2/64$ in each valid multiplier changes the geometric denominator $5/4-iz/2$ by at most $1/64$, and changes the mean sign by less than $1/80$. On $1/2\le z\le1$ the ideal mean is at least $2/13$, so a deviation of the observed mean from its perturbed expectation of less than $1/24$ suffices for refinement, including the wrong-direction test. Replacing $2048$ by $4608$ in $r_\ell$ preserves the exponent in the failure bound. 
+\paragraph{Precision without a horizon.}
+For Section~4.1 use tolerance $w^2/512$. The geometric response shifts by at most $1/512$, and $\sqrt{2}/256+1/512<1/128$. In Section~10.1 use $hw/131072$, keeping the calibration fixed over repeats of a given probe. The shift is at most $w/(131072h)$. The screening margins exceed this, and
+$1/[4(25^2+(9/4)^2)]-1/131072>1/2600$,
+so the walk guarantees persist. These valid multipliers can be rounded within the unit disc with $O(\log D)$ bits per component. The estimates assume exact preparation, stopping probabilities and readout.
+
+\section{Relation to earlier work and scope}\label{sec:related}
+This section places the results in the classical and quantum literature and states what each comparison covers.
+
+\paragraph{Classical estimation.}
+Wagner (1972) allowed time-dependent transitions. Samaniego (1973) studied transfers between adjacent states, including restricted Bayesian optimality. Berg, Ordentlich and Shayevitz (2024, Section~7) discuss both conventions. Leighton and Rivest (1986) proved the randomised $D^{-1}$ order under a fixed update. Berg, Ordentlich and Shayevitz (2021) established that deterministic updates attain it too. For the evenly spaced chain, Berg, Ordentlich and Shayevitz (2025, Lemma~10) give order $D\log D$ for worst-case mixing. The promoted grids in Section~7.2 control squared loss before mixing. The density calculation in Section~6 obtains the leading constants under randomisation. It answers asymptotically the uniform-prior question in Leighton and Rivest (1986, Section~VI, question~3) and gives the asymptotic constant for their question~2. Their request for an exact worst-case optimum at each fixed state count remains separate.
+
+\paragraph{The clock comparison.}
+Wu, Wang and Deng (2026, Appendix~A, especially pp.~16--17) analyse a classical machine with a public time index. Their circular Bernoulli procedure uses $O(M)$ states and $O(M^2)$ samples. For a bounded mean they use a fresh randomisation into a Bernoulli parameter in $[1/4,3/4]$ and obtain squared error $O(M^{-2})$. Choosing $M$ of order $\min(D,\sqrt{t})$ gives the same terminal order as Theorem~2. In the present construction the labels themselves record the level and completed probes, and each probe ends via a random test with a fixed rule. With returns to coarser grids the same device achieves the optimal order at every sample size, without a public clock or a specified horizon. Theorem~3 proves a classical obstruction to such sustained accuracy, even when readout times are selected favourably within a window.
+
+\paragraph{Quantum memory.}
+Aaronson and Watrous (2009) developed a symbolic projection onto stationary states in a consistency model. Aaronson and Drucker (2011) showed that a qubit can distinguish two specified nearby coin biases with long observations. Kindler and O'Donnell (2017) excluded uniform discrimination of a fair coin from every other bias by a single finite machine. Here the target is a continuum of possible estimates and the error decreases as the dimension grows. No closed timelike curve, quantum access to the data source or coherent copy of the sample history is used. Chen et al.\ (2026) consider memory for predicting conditional futures of a process from a model. The unknown stationary Bernoulli parameter and the single-estimate risk above specify a different inference problem.
+
+
+\paragraph{Earlier finite-memory inference.}
+Cover (1969) and Hellman and Cover (1970, 1971) founded the theory of hypothesis testing and learning with finite memory, including the value of randomised transitions. Cover, Freedman and Hellman (1976) treated the finite-sample problem, and Kontorovich (2012) gives a later account of estimation with bounded memory. For Gaussian samples Hellman (1974) showed that time-invariant classical rules can approach a quantisation-limited error of order $K^{-2}$; the survey of Berg, Ordentlich and Shayevitz (2024) notes that such behaviour is not available for Bernoulli samples, where the order is $1/D$. The quantum separation here is specific to Bernoulli (or more generally discrete) samples and to clock-free machines.
+
+\paragraph{Quantum finite automata and memory.}
+Quantum finite automata with classical inputs were studied by Kondacs and Watrous (1997) and Ambainis and Freivalds (1998), who showed that a single qubit's continuous phase can save states in language recognition. Galv\~ao and Hardy (2003) and Le Gall (2009) give further one-qubit and quantum-memory advantages in communication and recognition tasks, and Gu, Wiesner, Rieper and Vedral (2012) showed that quantum models of stochastic processes can need less memory than classical ones. The phenomenon here is related in spirit: the phase register of Remark~\ref{rem:angle} holds a continuous signed summary of many samples within one factor of two of dimension. The bound $1/(12D^2)$ is the same order as the resolution of a $D$-level phase estimate, and the multiscale construction of Section~4 resembles adaptive phase estimation, but no improvement in the number of samples is involved.
+
+\paragraph{What remains open.}
+At a single preassigned time, directed cycles may carry information invisible to a stationary argument. Section~7 proves bounds for specific families and arbitrary positive fractions of a time window. Under dephasing, the result of Section~\ref{sec:local} allows arbitrary processing inside each bounded group. A qubit carried coherently through an unbounded sequence of distinct labels can evade this hypothesis. For that general case the bounds in Section~\ref{sec:global} still differ as $\nu$ tends to zero.
+
+\section{Numerical checks and what to reproduce}\label{sec:numerics}
+This section lists the computations that support the paper and states what they do and do not establish. The theorems rest on the proofs; the computations test specific identities, constants and examples.
+
+\begin{figure}[t]
+\centering\includegraphics[width=.86\linewidth]{fig-risk.pdf}
+\caption{Worst-case long-run mean squared error against total memory dimension $D$, both axes logarithmic. Green circles: the one-qubit counter with the second setting of Section~11, largest stationary error over 1,025 equally spaced biases (a grid value, not a certified maximum). Purple squares: the same design with dephasing $\nu=10^{-5}$ per toss (model of Section~5); it falls below the classical lower bound only in a window of dimensions and then rises, as Proposition~\ref{prop:fixedthreshold} predicts. Red lines: the classical random-replacement counter of Samaniego (solid) and the lower bound of Section~6 for every classical machine (dashed). Dotted: the lower bound $1/(12D^2)$ for any quantum memory.}
+\label{fig:risk}
+\end{figure}
+
+\paragraph{Independent checks written for this version.}
+The script \texttt{code/est\_exact.py} derives the response $\mu$ symbolically for both settings, with and without dephasing of the freshly reset qubit, and verifies the generic drift identity $\E[\Delta V\mid x]=2B-1-(4A-6)x^2$. It checks the full stationary law with exact rational arithmetic for 84 combinations of setting, $K\le21$ and $p$, confirming the response formula label by label and the bounds $49/(10K^2)$ and $161/(48K^2)$. It then solves the complete linear stationary equations for the mass and the three unnormalised Bloch coordinates at every label, under dephasing after every tick and with no preparation flag, and compares the risk with the nearest-neighbour chain in 90 cases ($K=7,31,63$; five biases; $\nu=0,10^{-4},10^{-2}$): the largest difference is below $10^{-10}$. The script \texttt{code/retuned\_threshold.py} repeats the full comparison for the retuned counter of Proposition~\ref{prop:retunedthreshold} in 108 cases, finds no violation of~\eqref{eq:noisybound}, and computes the thresholds plotted in Figure~\ref{fig:threshold}. The script \texttt{code/figures.py} draws both figures directly from the stationary law.
+
+\paragraph{Checks carried over from the original evidence.}
+The folder \texttt{original-checks/} contains the earlier test programs and their recorded outputs. They verify the coherence formula, the fourth-moment identity and the invariant law for 54 rational cases; the second setting on 320 exact pairs of label and bias; a direct 512-coordinate solve at $K=127$, $p=1/2$ that agrees with the nearest-neighbour chain within $10^{-12}$ (risk $0.00030379945$ with ideal operations, $0.00161945455$ with $\nu=10^{-4}$ applied on continuations only); the event-chain construction of Section~8 against the full noisy channel; exhaustive enumeration of 745 transition tables for the window bound at $T=6$; 1,188 promotion cases and 10,404 probe identities for the constructions of Sections~4 and~7; and the classical constants of Section~6 on smooth designs. Some functions in these programs also test related material not used in this paper; they are kept unchanged so that the recorded outputs can be reproduced.
+
+\paragraph{What the computations do not do.}
+Grid values do not certify continuum maxima. No program evaluates the multiscale devices of Sections~4 and~10 numerically; their constants make direct computation impractical. The limiting statements and orders of magnitude rest on the analytic arguments.
+
+\section*{Plain-English summary}
+\addcontentsline{toc}{section}{Plain-English summary}
+A small device watches coin tosses and must keep a running estimate of how often the coin lands heads, using a memory with a fixed number of states and the same rule at every step. With ordinary memory of $D$ states the best possible error shrinks like $1/D$; we pin down the constant, $1/(6D)$ in the worst case. Replacing one ordinary bit of that memory by a qubit, without increasing the total count of states, makes the error shrink like $1/D^2$, which is as good as any quantum memory of that size can do. The qubit works by slowly turning its phase in response to many tosses, then giving a single yes/no nudge to an ordinary counter. The advantage needs the qubit to stay coherent over many tosses. If its phase is scrambled with probability $\nu$ per toss, a design adapted to the noise still provably beats every ordinary memory of the same size as long as $\nu$ is below about one in ten thousand, whatever the memory size. A design tuned for perfect coherence loses its guarantee much sooner as the memory grows. These are mathematical statements about memory counted by its number of states; they say nothing about the cost or practicality of building such a device.
+
+\section*{Limitations}
+\addcontentsline{toc}{section}{Limitations}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item Memory is counted by Hilbert-space dimension. In the constructions the qubit is used as a single continuous quantity, its complex coherence, which a classical device storing one exact complex number could imitate (Remark~\ref{rem:angle}). The comparison is with finite classical memory, not with analog memory.
+\item The separation is for clock-free, time-homogeneous machines and Bernoulli samples. A classical machine with a public clock and a known horizon reaches error of order $1/D^2$ at that horizon; for Gaussian samples classical finite-memory rules can already reach a quantisation-limited rate (Section~12).
+\item The simple counter changes its estimate only about once every $K^2$ tosses, so it converges slowly from a poor start: at $K=127$ its worst-case error still exceeds $0.24$ after 16,130 tosses (Section~4).
+\item Theorem~\ref{thm:anytime} and Theorem~\ref{thm:joint} use constants that are astronomically large; they establish orders of magnitude, not practical designs.
+\item The noise results assume independent, unobserved complete dephasing in a fixed basis. Systematic phase drift, amplitude damping, and preparation or readout errors are treated only through the precision bounds of Section~11. The matching order $\sqrt\nu/D$ is proved only in the transfer model of Section~9; for unrestricted coherent transport the bounds $\nu/D$ and $\sqrt\nu/D$ remain apart.
+\item The exact finite-$D$ minimax error and the optimal classical error at one isolated readout time remain open.
+\item The proofs were checked by independent computation and adversarial reading, not by external peer review or a proof assistant.
+\end{itemize}
+
+
+\newpage
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\small\raggedright\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\subsection*{Finite memory and statistical inference}
+Berg, T., Ordentlich, O., \& Shayevitz, O. (2021). Deterministic finite-memory bias estimation. \emph{Proceedings of Machine Learning Research, 134}, 566--585. \url{https://proceedings.mlr.press/v134/berg21a.html}\par
+Berg, T., Ordentlich, O., \& Shayevitz, O. (2024). Statistical inference with limited memory: A survey. \emph{IEEE Journal on Selected Areas in Information Theory, 5}, 623--644. \url{https://doi.org/10.1109/JSAIT.2024.3481296}\par
+Berg, T., Ordentlich, O., \& Shayevitz, O. (2025). Memory complexity of estimating entropy and mutual information. \emph{IEEE Transactions on Information Theory, 71}(5), 3334--3349. \url{https://doi.org/10.1109/TIT.2025.3547871}. Lemma numbering follows arXiv:2406.06312v3.\par
+Cover, T. M. (1969). Hypothesis testing with finite statistics. \emph{The Annals of Mathematical Statistics, 40}(3), 828--835. \url{https://doi.org/10.1214/aoms/1177697590}\par
+Cover, T. M., Freedman, M. A., \& Hellman, M. E. (1976). Optimal finite memory learning algorithms for the finite sample problem. \emph{Information and Control, 30}(1), 49--85. \url{https://doi.org/10.1016/S0019-9958(76)90456-3}\par
+Hellman, M. E. (1974). Finite-memory algorithms for estimating the mean of a Gaussian distribution. \emph{IEEE Transactions on Information Theory, 20}(3), 382--384. \url{https://doi.org/10.1109/TIT.1974.1055229}\par
+Hellman, M. E., \& Cover, T. M. (1970). Learning with finite memory. \emph{The Annals of Mathematical Statistics, 41}(3), 765--782. \url{https://doi.org/10.1214/aoms/1177696958}\par
+Hellman, M. E., \& Cover, T. M. (1971). On memory saved by randomization. \emph{The Annals of Mathematical Statistics, 42}(3), 1075--1078. \url{https://doi.org/10.1214/aoms/1177693334}\par
+Anantharam, V., \& Tsoucas, P. (1989). A proof of the Markov chain tree theorem. \emph{Statistics \& Probability Letters, 8}(2), 189--192. \url{https://doi.org/10.1016/0167-7152(89)90016-3}\par
+Kontorovich, L. (2012). Statistical estimation with bounded memory. \emph{Statistics and Computing, 22}(5), 1155--1164. \url{https://doi.org/10.1007/s11222-011-9293-5}\par
+Leighton, F. T., \& Rivest, R. L. (1986). Estimating a probability using finite memory. \emph{IEEE Transactions on Information Theory, 32}(6), 733--742. \url{https://doi.org/10.1109/TIT.1986.1057250}\par
+Samaniego, F. J. (1973). Estimating a binomial parameter with finite memory. \emph{IEEE Transactions on Information Theory, 19}(5), 636--643. \url{https://doi.org/10.1109/TIT.1973.1055081}\par
+Wagner, T. J. (1972). Estimation of the mean with time-varying finite memory. \emph{IEEE Transactions on Information Theory, 18}(4), 523--525. \url{https://doi.org/10.1109/TIT.1972.1054853}\par
+Wu, Z., Wang, Z., \& Deng, M. (2026). \emph{The cost of working memory in streaming mean estimation} [Preprint]. arXiv:2610.39540. \url{https://doi.org/10.48550/arXiv.2610.39540}\par
+
+\subsection*{Quantum memory, automata and stationary states}
+Aaronson, S., \& Drucker, A. (2011). Advice coins for classical and quantum computation. In \emph{Automata, Languages and Programming (ICALP 2011)}, Lecture Notes in Computer Science 6755, 61--72. \url{https://doi.org/10.1007/978-3-642-22006-7_6}. Full version arXiv:1101.5355.\par
+Aaronson, S., \& Watrous, J. (2009). Closed timelike curves make quantum and classical computing equivalent. \emph{Proceedings of the Royal Society A, 465}(2102), 631--647. \url{https://doi.org/10.1098/rspa.2008.0350}\par
+Ambainis, A., \& Freivalds, R. (1998). 1-way quantum finite automata: strengths, weaknesses and generalizations. In \emph{Proceedings of the 39th Annual Symposium on Foundations of Computer Science}, 332--341. \url{https://doi.org/10.1109/SFCS.1998.743469}\par
+Chen, J., Gupta, A., Yang, C., Neufeld, A., Thompson, J., Elliott, T. J., \& Gu, M. (2026). Quantum-enhanced inference of conditional future probabilities with reduced memory cost. \emph{Quantum Science and Technology, 11}(4), 045082. \url{https://doi.org/10.1088/2058-9565/aeae6d}\par
+Galv\~ao, E. F., \& Hardy, L. (2003). Substituting a qubit for an arbitrarily large number of classical bits. \emph{Physical Review Letters, 90}(8), 087902. \url{https://doi.org/10.1103/PhysRevLett.90.087902}\par
+Gu, M., Wiesner, K., Rieper, E., \& Vedral, V. (2012). Quantum mechanics can reduce the complexity of classical models. \emph{Nature Communications, 3}, 762. \url{https://doi.org/10.1038/ncomms1761}\par
+Kindler, G., \& O'Donnell, R. (2017). Quantum automata cannot detect biased coins, even in the limit. In \emph{44th International Colloquium on Automata, Languages, and Programming (ICALP 2017)}, LIPIcs 80, Article 15. \url{https://doi.org/10.4230/LIPIcs.ICALP.2017.15}\par
+Kondacs, A., \& Watrous, J. (1997). On the power of quantum finite state automata. In \emph{Proceedings of the 38th Annual Symposium on Foundations of Computer Science}, 66--75. \url{https://doi.org/10.1109/SFCS.1997.646094}\par
+Le Gall, F. (2009). Exponential separation of quantum and classical online space complexity. \emph{Theory of Computing Systems, 45}(2), 188--202. \url{https://doi.org/10.1007/s00224-007-9097-3}\par
+
+\end{document}

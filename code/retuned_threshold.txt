@@ -1,0 +1,25 @@
+retuned family: full Bloch vs chain max diff 2.08e-11 over 108 cases; bound violations 0
+D=2^7: certified nu* (h optimised) = 0.0000e+00
+D=2^8: certified nu* (h optimised) = 3.6606e-05
+D=2^9: certified nu* (h optimised) = 5.8910e-05
+D=2^10: certified nu* (h optimised) = 7.1948e-05
+D=2^11: certified nu* (h optimised) = 7.9794e-05
+D=2^12: certified nu* (h optimised) = 8.4630e-05
+D=2^13: certified nu* (h optimised) = 8.7680e-05
+D=2^14: certified nu* (h optimised) = 8.9646e-05
+D=2^15: certified nu* (h optimised) = 9.0939e-05
+D=2^16: certified nu* (h optimised) = 9.1804e-05
+D=2^17: certified nu* (h optimised) = 9.2391e-05
+D=2^18: certified nu* (h optimised) = 9.2793e-05
+D=2^19: certified nu* (h optimised) = 9.3071e-05
+D=2^20: certified nu* (h optimised) = 9.3264e-05
+D=2^21: certified nu* (h optimised) = 9.3399e-05
+D=2^22: certified nu* (h optimised) = 9.3494e-05
+D=2^23: certified nu* (h optimised) = 9.3561e-05
+D=2^24: certified nu* (h optimised) = 9.3608e-05
+D=2^25: certified nu* (h optimised) = 9.3641e-05
+D=2^26: certified nu* (h optimised) = 9.3664e-05
+min_c c(5+4/c^2)^2 = 68.8530 at c = 1.5492; first-order asymptotic threshold sqrt(nu) < 8/(12 f) -> nu < 9.3750e-05
+nu=1e-06: asymptotic risk ratio hybrid/classical-lower ~ 0.103
+nu=1e-05: asymptotic risk ratio hybrid/classical-lower ~ 0.327
+nu=3e-05: asymptotic risk ratio hybrid/classical-lower ~ 0.566
